@@ -1,0 +1,41 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+from core.config.database import DatabaseConfig, load_database_config
+from core.config.env import EnvReader
+from core.config.http import HttpClientConfig, load_http_client_config
+from core.config.redis import RedisConfig, load_redis_config
+
+
+@dataclass(frozen=True, slots=True)
+class AppConfig:
+    """Top-level application configuration."""
+
+    database: DatabaseConfig
+    redis: RedisConfig
+    http: HttpClientConfig
+
+
+def load_config(env_file: Path | None = Path(".env")) -> AppConfig:
+    """Load application configuration from environment variables and .env file.
+
+    Values already set in ``os.environ`` take precedence over ``env_file``.
+    If ``env_file`` does not exist or is ``None``, defaults are used for any
+    unset variables.
+
+    Args:
+        env_file: Path to a ``.env`` file to read as fallback, or ``None`` to
+            read only from ``os.environ``.
+
+    Returns:
+        Populated ``AppConfig`` instance.
+
+    Raises:
+        ValueError: If a numeric environment variable is invalid or out of range.
+    """
+    reader = EnvReader(env_file)
+    return AppConfig(
+        database=load_database_config(reader),
+        redis=load_redis_config(reader),
+        http=load_http_client_config(reader),
+    )
