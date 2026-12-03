@@ -1,7 +1,8 @@
 import asyncio
 import unittest
 
-from core.use_cases.analyze_batch import AnalyzeBatchUseCase, normalize_url
+from core.use_cases.analyze_batch import AnalyzeBatchUseCase
+from core.utils.url import normalize_url
 
 
 class TestAnalyzeBatch(unittest.TestCase):
