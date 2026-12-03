@@ -1,6 +1,6 @@
 import json
 import math
-from typing import Any
+from typing import Any, Protocol
 
 import httpx2
 
@@ -14,6 +14,14 @@ PROMPT = (
     "defacement_judol, phishing, pinjol_ilegal, clean. Return only JSON "
     "with is_illegal, category, confidence (0-100), indicators, reasoning.\n\n"
 )
+
+
+class AIModel(Protocol):
+    """Contract shared by offline and external AI classification models."""
+
+    provider_name: str
+
+    async def classify(self, website: Website) -> Classification: ...
 
 
 def parse_model_response(raw: str, website: Website, provider: str, model: str) -> Classification:
