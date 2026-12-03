@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.config.database import DatabaseConfig, load_database_config
+from core.config.ai import AIConfig, load_ai_config
 from core.config.env import EnvReader
 from core.config.http import HttpClientConfig, load_http_client_config
 from core.config.logging import LoggingConfig, load_logging_config
@@ -23,6 +24,7 @@ class AppConfig:
     result_submit: ResultSubmitConfig = field(
         default_factory=ResultSubmitConfig
     )
+    ai: AIConfig = field(default_factory=AIConfig)
 
 
 def load_config(env_file: Path | None = Path(".env")) -> AppConfig:
@@ -49,4 +51,5 @@ def load_config(env_file: Path | None = Path(".env")) -> AppConfig:
         http=load_http_client_config(reader),
         logging=load_logging_config(reader),
         result_submit=load_result_submit_config(reader),
+        ai=load_ai_config(reader),
     )
