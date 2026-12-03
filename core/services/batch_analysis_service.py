@@ -46,4 +46,6 @@ class BatchAnalysisService:
                 except Exception as exc:
                     return {"url": url, "status": "failed", "error": str(exc)}
 
-        return list(await asyncio.gather(*(process(item) for item in unique.values())))
+        return list(
+            await asyncio.gather(*(process(item) for item in unique.values()))
+        )

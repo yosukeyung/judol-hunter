@@ -36,7 +36,9 @@ class WebsiteAnalysisService:
         website = (
             await self._crawler.crawl(url)
             if raw_html_or_text is None
-            else Website(url=url, normalized_url=url, html_content=raw_html_or_text)
+            else Website(
+                url=url, normalized_url=url, html_content=raw_html_or_text
+            )
         )
         website = self._preprocessor.process(website)
         content = " ".join(
@@ -81,6 +83,8 @@ class WebsiteAnalysisService:
                     confidence=0,
                     indicators=[],
                     reasoning=f"Classification failed: {exc}",
-                    provider=getattr(self._classifier, "provider_name", "unknown"),
+                    provider=getattr(
+                        self._classifier, "provider_name", "unknown"
+                    ),
                 )
         return result

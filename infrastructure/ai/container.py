@@ -26,13 +26,19 @@ def build_classifier(config: AIConfig) -> AIModel:
         return OllamaClassifier(http_client, provider.model)
     if config.provider == "openai":
         provider = config.openai
-        return OpenAIClassifier(provider.api_key or "", provider.model, config.timeout_s)
+        return OpenAIClassifier(
+            provider.api_key or "", provider.model, config.timeout_s
+        )
     if config.provider == "gemini":
         provider = config.gemini
-        return GeminiClassifier(provider.api_key or "", provider.model, config.timeout_s)
+        return GeminiClassifier(
+            provider.api_key or "", provider.model, config.timeout_s
+        )
     if config.provider == "deepseek":
         provider = config.deepseek
-        return DeepSeekClassifier(provider.api_key or "", provider.model, config.timeout_s)
+        return DeepSeekClassifier(
+            provider.api_key or "", provider.model, config.timeout_s
+        )
     raise ValueError(f"Unsupported AI_PROVIDER: {config.provider}")
 
 

@@ -37,7 +37,9 @@ class AIConfig:
                 "deepseek": self.deepseek,
             }[self.provider]
         except KeyError as exc:
-            raise ValueError(f"Unsupported AI_PROVIDER: {self.provider}") from exc
+            raise ValueError(
+                f"Unsupported AI_PROVIDER: {self.provider}"
+            ) from exc
 
 
 def load_ai_config(reader: EnvReader) -> AIConfig:
@@ -45,7 +47,9 @@ def load_ai_config(reader: EnvReader) -> AIConfig:
         provider=reader.get_str("AI_PROVIDER", "ollama"),
         ollama=AIProviderConfig(
             model=reader.get_str("OLLAMA_MODEL", "qwen2.5:7b-instruct-q4_K_M"),
-            base_url=reader.get_str("OLLAMA_BASE_URL", "http://localhost:11434"),
+            base_url=reader.get_str(
+                "OLLAMA_BASE_URL", "http://localhost:11434"
+            ),
         ),
         openai=AIProviderConfig(
             model=reader.get_str("OPENAI_MODEL", "gpt-4o-mini"),
@@ -60,6 +64,10 @@ def load_ai_config(reader: EnvReader) -> AIConfig:
             api_key=reader.get_str("DEEPSEEK_API_KEY", ""),
         ),
         timeout_s=reader.get_float("AI_TIMEOUT_S", 120.0, min_value=0.1),
-        max_concurrent_analyses=reader.get_int("AI_MAX_CONCURRENT", 3, min_value=1),
-        max_content_length=reader.get_int("AI_MAX_CONTENT_LENGTH", 50000, min_value=1),
+        max_concurrent_analyses=reader.get_int(
+            "AI_MAX_CONCURRENT", 3, min_value=1
+        ),
+        max_content_length=reader.get_int(
+            "AI_MAX_CONTENT_LENGTH", 50000, min_value=1
+        ),
     )

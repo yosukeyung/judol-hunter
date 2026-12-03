@@ -3,7 +3,7 @@ import logging
 import unittest
 
 from core.config.logging import LoggingConfig
-from infrastructure.logging.logger import configure_logging, get_logger
+from core.logging.logger import configure_logging, get_logger
 
 
 class TestLogger(unittest.TestCase):

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from core.config.app import AppConfig
 from core.config.bootstrap import bootstrap
-from infrastructure.logging.logger import get_logger
+from core.logging.logger import get_logger
 from infrastructure.queue.client import RedisQueueClient
 from infrastructure.queue.utils import build_illegal_urls_redis_key
 

@@ -16,7 +16,9 @@ class _TextParser(HTMLParser):
         self._ignored = 0
         self._in_title = False
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(
+        self, tag: str, attrs: list[tuple[str, str | None]]
+    ) -> None:
         tag = tag.casefold()
         if tag in self.ignored:
             self._ignored += 1
@@ -53,7 +55,9 @@ class HTMLPreprocessor(ContentPreprocessorService):
         parser = _TextParser()
         parser.feed(raw)
         website.title = website.title or parser.title or None
-        website.meta_description = website.meta_description or parser.description or None
+        website.meta_description = (
+            website.meta_description or parser.description or None
+        )
         sections = []
         if website.title:
             sections.append(f"TITLE: {website.title}")

@@ -10,6 +10,7 @@ def main() -> None:
     """Run the local sample/pipeline input through the detector."""
     input_path = Path("data/samples.json")
     items = json.loads(input_path.read_text(encoding="utf-8"))
+
     async def run() -> list[object]:
         service = build_application(load_config())
         try:
@@ -18,7 +19,15 @@ def main() -> None:
             await service.close()
 
     results = asyncio.run(run())
-    print(json.dumps([item.to_dict() if hasattr(item, "to_dict") else item for item in results], indent=2))
+    print(
+        json.dumps(
+            [
+                item.to_dict() if hasattr(item, "to_dict") else item
+                for item in results
+            ],
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

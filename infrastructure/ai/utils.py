@@ -25,7 +25,7 @@ def parse_model_response(
         category = DetectionCategory.CLEAN
     try:
         confidence = float(payload.get("confidence", 0))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         confidence = 0
     if not math.isfinite(confidence):
         confidence = 0
@@ -37,11 +37,15 @@ def parse_model_response(
     )
     reasoning = payload.get("reasoning", "No reasoning provided")
     return AIModelResultModel(
-        is_illegal=bool(payload.get("is_illegal", payload.get("isIllegal", False))),
+        is_illegal=bool(
+            payload.get("is_illegal", payload.get("isIllegal", False))
+        ),
         category=category,
         confidence=max(0, min(100, confidence)),
         indicators=indicators,
-        reasoning=reasoning if isinstance(reasoning, str) else "No reasoning provided",
+        reasoning=reasoning
+        if isinstance(reasoning, str)
+        else "No reasoning provided",
         provider=provider,
         model=model,
     )

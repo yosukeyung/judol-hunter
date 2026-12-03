@@ -7,7 +7,9 @@ from core.config.env import EnvReader
 
 
 class TestAIConfig(unittest.TestCase):
-    def test_loads_provider_settings_without_changing_environment_names(self) -> None:
+    def test_loads_provider_settings_without_changing_environment_names(
+        self,
+    ) -> None:
         environment = {
             "AI_PROVIDER": "openai",
             "OLLAMA_BASE_URL": "http://ollama.internal",
@@ -24,10 +26,16 @@ class TestAIConfig(unittest.TestCase):
 
         self.assertEqual(
             config.ollama,
-            AIProviderConfig(model="local-model", base_url="http://ollama.internal"),
+            AIProviderConfig(
+                model="local-model", base_url="http://ollama.internal"
+            ),
         )
-        self.assertEqual(config.openai, AIProviderConfig("openai-model", "openai-key"))
-        self.assertEqual(config.gemini, AIProviderConfig("gemini-model", "gemini-key"))
+        self.assertEqual(
+            config.openai, AIProviderConfig("openai-model", "openai-key")
+        )
+        self.assertEqual(
+            config.gemini, AIProviderConfig("gemini-model", "gemini-key")
+        )
         self.assertEqual(
             config.deepseek,
             AIProviderConfig("deepseek-model", "deepseek-key"),
