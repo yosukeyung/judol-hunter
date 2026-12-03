@@ -11,7 +11,7 @@ class KeywordMatches:
     possible_categories: list[DetectionCategory]
 
 
-class KeywordFilter:
+class KeywordFilterService:
     """Cheap recall-oriented pre-filter used before an AI request."""
 
     keywords = (

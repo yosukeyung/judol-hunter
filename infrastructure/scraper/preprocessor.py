@@ -2,6 +2,7 @@ from html.parser import HTMLParser
 import re
 
 from core.entities.website import Website
+from core.services.content_preprocessor import ContentPreprocessorService
 
 
 class _TextParser(HTMLParser):
@@ -43,7 +44,7 @@ class _TextParser(HTMLParser):
             self.parts.append(value)
 
 
-class HTMLPreprocessor:
+class HTMLPreprocessor(ContentPreprocessorService):
     def __init__(self, max_length: int = 2500) -> None:
         self._max_length = max_length
 

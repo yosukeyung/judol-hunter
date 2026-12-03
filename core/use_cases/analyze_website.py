@@ -3,8 +3,8 @@ from core.entities.website import Website
 from core.interfaces.classifier import Classifier
 from core.interfaces.crawler import WebsiteCrawler
 from core.interfaces.result_repository import ResultRepository
-from core.services.content_preprocessor import ContentPreprocessor
-from core.services.keyword_filter import KeywordFilter
+from core.services.content_preprocessor import ContentPreprocessorService
+from core.services.keyword_filter import KeywordFilterService
 from core.types.detection_category import DetectionCategory
 
 
@@ -14,8 +14,8 @@ class AnalyzeWebsiteUseCase:
     def __init__(
         self,
         crawler: WebsiteCrawler,
-        preprocessor: ContentPreprocessor,
-        keyword_filter: KeywordFilter,
+        preprocessor: ContentPreprocessorService,
+        keyword_filter: KeywordFilterService,
         classifier: Classifier,
         repository: ResultRepository,
     ) -> None:
