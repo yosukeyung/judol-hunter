@@ -1,0 +1,20 @@
+[project]
+name = "judol-hunter"
+version = "0.1.0"
+description = "Illegal website hunters"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "httpx2>=2.17.0",
+    "psycopg[binary]>=3.3.9",
+    "redis[hiredis]>=8.2.0",
+]
+
+[project.scripts]
+run-worker = "entrypoints.worker:main"
+run-preprocess = "entrypoints.preprocess:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
