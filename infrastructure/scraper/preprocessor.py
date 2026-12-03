@@ -1,12 +1,21 @@
-from html.parser import HTMLParser
 import re
+from html.parser import HTMLParser
+from typing import ClassVar
 
 from core.entities.website import Website
 from core.services.content_preprocessor import ContentPreprocessorService
 
 
 class _TextParser(HTMLParser):
-    ignored = {"script", "style", "svg", "nav", "footer", "noscript", "iframe"}
+    ignored: ClassVar = {
+        "script",
+        "style",
+        "svg",
+        "nav",
+        "footer",
+        "noscript",
+        "iframe",
+    }
 
     def __init__(self) -> None:
         super().__init__()

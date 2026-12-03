@@ -1,10 +1,10 @@
-from typing import Literal
+from enum import StrEnum
 
-VerifyingStatus = Literal[
-    "pending",
-    "in_progress",
-    "completed",
-    "failed",
-    "canceled",
-    "need_human_review",
-]
+
+class VerifyingStatus(StrEnum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELED = "canceled"
+    NEED_HUMAN_REVIEW = "need_human_review"

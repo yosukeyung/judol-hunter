@@ -1,10 +1,10 @@
-from core.ai.model import AIModel
 from core.crawler.model import WebsiteCrawler
 from core.entities.classification import Classification
 from core.entities.website import Website
 from core.services.content_preprocessor import ContentPreprocessorService
 from core.services.keyword_filter import KeywordFilterService
 from core.types.detection_category import DetectionCategory
+from infrastructure.ai.base import AIClassifier
 
 
 class WebsiteAnalysisService:
@@ -15,7 +15,7 @@ class WebsiteAnalysisService:
         crawler: WebsiteCrawler,
         preprocessor: ContentPreprocessorService,
         keyword_filter: KeywordFilterService,
-        classifier: AIModel,
+        classifier: AIClassifier,
     ) -> None:
         self._crawler = crawler
         self._preprocessor = preprocessor
