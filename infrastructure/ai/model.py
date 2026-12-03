@@ -81,19 +81,82 @@ class OllamaClassifier:
         return parse_model_response(content, website, self.provider_name, self._model)
 
 
-class OpenAICompatibleClassifier:
-    provider_name = "openai-compatible"
+class OpenAIClassifier:
+    provider_name = "openai"
 
-    def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 30.0) -> None:
+    def __init__(self, api_key: str, model: str, timeout_s: float = 30.0) -> None:
         if not api_key:
-            raise ValueError("AI_API_KEY is required for an OpenAI-compatible classifier")
-        self._base_url, self._api_key, self._model, self._timeout_s = base_url.rstrip("/"), api_key, model, timeout_s
+            raise ValueError("OPENAI_API_KEY is required for the OpenAI classifier")
+        from openai import AsyncOpenAI
+
+        self._client = AsyncOpenAI(api_key=api_key, timeout=timeout_s)
+        self._model = model
 
     async def classify(self, website: Website) -> Classification:
-        payload = {"model": self._model, "temperature": 0.1, "response_format": {"type": "json_object"},
-                   "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": f"URL: {website.url}\n{website.extracted_text}"}]}
-        async with httpx2.AsyncClient(timeout=self._timeout_s, headers={"Authorization": f"Bearer {self._api_key}"}) as client:
-            response = await client.post(f"{self._base_url}/chat/completions", json=payload)
-            response.raise_for_status()
-        content = response.json()["choices"][0]["message"].get("content", "{}")
+        response = await self._client.chat.completions.create(
+            model=self._model,
+            temperature=0.1,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": PROMPT},
+                {"role": "user", "content": f"URL: {website.url}\n{website.extracted_text}"},
+            ],
+        )
+        content = response.choices[0].message.content or "{}"
         return parse_model_response(content, website, self.provider_name, self._model)
+
+
+class DeepSeekClassifier:
+    provider_name = "deepseek"
+
+    def __init__(self, api_key: str, model: str, timeout_s: float = 30.0) -> None:
+        if not api_key:
+            raise ValueError("DEEPSEEK_API_KEY is required for the DeepSeek classifier")
+        from openai import AsyncOpenAI
+
+        self._client = AsyncOpenAI(
+            api_key=api_key,
+            base_url="https://api.deepseek.com",
+            timeout=timeout_s,
+        )
+        self._model = model
+
+    async def classify(self, website: Website) -> Classification:
+        response = await self._client.chat.completions.create(
+            model=self._model,
+            temperature=0.1,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": PROMPT},
+                {"role": "user", "content": f"URL: {website.url}\n{website.extracted_text}"},
+            ],
+        )
+        content = response.choices[0].message.content or "{}"
+        return parse_model_response(content, website, self.provider_name, self._model)
+
+
+class GeminiClassifier:
+    provider_name = "gemini"
+
+    def __init__(self, api_key: str, model: str, timeout_s: float = 30.0) -> None:
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is required for the Gemini classifier")
+        from google import genai
+
+        self._client = genai.Client(api_key=api_key)
+        self._model = model
+
+    async def classify(self, website: Website) -> Classification:
+        from google.genai import types
+
+        response = await self._client.aio.models.generate_content(
+            model=self._model,
+            contents=f"{PROMPT}\nURL: {website.url}\n{website.extracted_text}",
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                response_mime_type="application/json",
+            ),
+        )
+        return parse_model_response(
+            response.text or "{}", website, self.provider_name, self._model
+        )

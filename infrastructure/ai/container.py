@@ -4,7 +4,13 @@ from core.config.app import AppConfig
 from core.services.keyword_filter import KeywordFilter
 from core.use_cases.analyze_batch import AnalyzeBatchUseCase
 from core.use_cases.analyze_website import AnalyzeWebsiteUseCase
-from infrastructure.ai.model import MockClassifier, OllamaClassifier, OpenAICompatibleClassifier
+from infrastructure.ai.model import (
+    DeepSeekClassifier,
+    GeminiClassifier,
+    MockClassifier,
+    OllamaClassifier,
+    OpenAIClassifier,
+)
 from infrastructure.repositories.json_repository import JSONRepository
 from infrastructure.scraper.http_crawler import HTTPCrawler
 from infrastructure.scraper.preprocessor import HTMLPreprocessor
@@ -14,9 +20,13 @@ def build_classifier(config: AppConfig):
     if config.ai.provider == "mock":
         return MockClassifier()
     if config.ai.provider == "ollama":
-        return OllamaClassifier(config.ai.base_url, config.ai.model, config.ai.timeout_s)
-    if config.ai.provider == "openai-compatible":
-        return OpenAICompatibleClassifier(config.ai.base_url, config.ai.api_key, config.ai.model, config.ai.timeout_s)
+        return OllamaClassifier(config.ai.ollama_base_url, config.ai.ollama_model, config.ai.timeout_s)
+    if config.ai.provider == "openai":
+        return OpenAIClassifier(config.ai.openai_api_key, config.ai.openai_model, config.ai.timeout_s)
+    if config.ai.provider == "gemini":
+        return GeminiClassifier(config.ai.gemini_api_key, config.ai.gemini_model, config.ai.timeout_s)
+    if config.ai.provider == "deepseek":
+        return DeepSeekClassifier(config.ai.deepseek_api_key, config.ai.deepseek_model, config.ai.timeout_s)
     raise ValueError(f"Unsupported AI_PROVIDER: {config.ai.provider}")
 
 
