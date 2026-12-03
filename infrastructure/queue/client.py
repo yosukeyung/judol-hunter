@@ -92,6 +92,29 @@ class RedisQueueClient:
             return None
         return str(result[1])
 
+    def dequeue_batch(self, queue_key: str, max_items: int) -> list[str]:
+        """Pop up to ``max_items`` items from the head of the queue.
+
+        Args:
+            queue_key: Redis list key.
+            max_items: Maximum number of items to pop (must be >= 1).
+
+        Returns:
+            List of popped items in FIFO order (empty if the queue is empty).
+
+        Raises:
+            ValueError: If ``max_items`` is less than 1.
+        """
+        if max_items < 1:
+            raise ValueError(f"max_items must be >= 1, got {max_items}.")
+
+        result = self._client.lpop(queue_key, count=max_items)
+        if result is None:
+            return []
+        if isinstance(result, list):
+            return [str(item) for item in result]
+        return [str(result)]
+
     def length(self, queue_key: str) -> int:
         """Return the number of items currently in the queue."""
         return int(self._client.llen(queue_key))

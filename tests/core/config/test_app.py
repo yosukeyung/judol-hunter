@@ -7,7 +7,9 @@ from unittest.mock import patch
 from core.config.app import AppConfig, load_config
 from core.config.database import DatabaseConfig
 from core.config.http import HttpClientConfig
+from core.config.logging import LoggingConfig
 from core.config.redis import RedisConfig
+from core.config.result_submit import ResultSubmitConfig
 
 
 class TestAppConfig(unittest.TestCase):
@@ -26,15 +28,23 @@ class TestAppConfig(unittest.TestCase):
                 database=DatabaseConfig(),
                 redis=RedisConfig(),
                 http=HttpClientConfig(),
+                logging=LoggingConfig(),
+                result_submit=ResultSubmitConfig(),
             ),
         )
 
     def test_os_environ_overrides_env_file(self) -> None:
-        env_content = "DB_HOST=from_file\nDB_PORT=5432\nREDIS_HOST=file_redis\n"
+        env_content = (
+            "DB_HOST=from_file\n"
+            "DB_PORT=5432\n"
+            "REDIS_HOST=file_redis\n"
+            "LOG_LEVEL=warning\n"
+        )
         overrides = {
             "DB_HOST": "from_os_env",
             "DB_PORT": "6432",
             "REDIS_NAME": "5",
+            "LOG_LEVEL": "debug",
         }
         with (
             patch.dict(os.environ, overrides, clear=True),
@@ -48,3 +58,4 @@ class TestAppConfig(unittest.TestCase):
         self.assertEqual(config.database.port, 6432)
         self.assertEqual(config.redis.host, "file_redis")
         self.assertEqual(config.redis.name, 5)
+        self.assertEqual(config.logging.level, "DEBUG")

@@ -35,11 +35,6 @@ class HttpClient:
             )
         )
 
-    @property
-    def config(self) -> HttpClientConfig:
-        """Return the active HTTP client configuration."""
-        return self._config
-
     def __enter__(self) -> Self:
         return self
 

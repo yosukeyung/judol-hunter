@@ -34,27 +34,14 @@ class EnvReader:
         max_value: int | None = None,
     ) -> int:
         """Return validated integer value from environment, .env, or default."""
-        raw_value = self.get_str(key, "")
-        if not raw_value:
-            return default
-
-        try:
-            parsed = int(raw_value)
-        except ValueError as err:
-            raise ValueError(
-                f"Environment variable {key} must be an integer, got {raw_value!r}."
-            ) from err
-
-        if min_value is not None and parsed < min_value:
-            raise ValueError(
-                f"Environment variable {key} must be >= {min_value}, got {parsed}."
-            )
-        if max_value is not None and parsed > max_value:
-            raise ValueError(
-                f"Environment variable {key} must be <= {max_value}, got {parsed}."
-            )
-
-        return parsed
+        return self._parse_number(
+            key,
+            default,
+            int,
+            "an integer",
+            min_value=min_value,
+            max_value=max_value,
+        )
 
     def get_float(
         self,
@@ -65,15 +52,34 @@ class EnvReader:
         max_value: float | None = None,
     ) -> float:
         """Return validated float value from environment, .env, or default."""
+        return self._parse_number(
+            key,
+            default,
+            float,
+            "a number",
+            min_value=min_value,
+            max_value=max_value,
+        )
+
+    def _parse_number[T: (int, float)](
+        self,
+        key: str,
+        default: T,
+        parser: type[T],
+        type_label: str,
+        *,
+        min_value: T | None = None,
+        max_value: T | None = None,
+    ) -> T:
         raw_value = self.get_str(key, "")
         if not raw_value:
             return default
 
         try:
-            parsed = float(raw_value)
+            parsed = parser(raw_value)
         except ValueError as err:
             raise ValueError(
-                f"Environment variable {key} must be a number, got {raw_value!r}."
+                f"Environment variable {key} must be {type_label}, got {raw_value!r}."
             ) from err
 
         if min_value is not None and parsed < min_value:

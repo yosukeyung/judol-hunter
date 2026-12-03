@@ -17,4 +17,6 @@ Follow these guidelines whenever adding or modifying code in this workspace:
 - Preserve package structure with `__init__.py` files where needed so imports and test discovery stay clean.
 
 ## Verification
-- Run the relevant tests after writing or updating code and confirm they pass before finishing.
+- Always run tests via `uv run pytest` after making any code changes and confirm that all tests pass before finishing.
+- Re-run the tests after your final edit—do not consider a task complete if any test fails or has not been verified against the latest changes.
+- If a test fails, investigate and fix the failure (or update outdated tests when behavior intentionally changed) and re-run until the test run succeeds.

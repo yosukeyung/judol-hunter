@@ -12,8 +12,8 @@ dependencies = [
 ]
 
 [project.scripts]
-run-worker = "entrypoints.worker:main"
-run-pipeline = "entrypoints.run_pipeline:main"
+run-worker = "entrypoint.run_worker:main"
+run-pipeline = "entrypoint.run_pipeline:main"
 
 [dependency-groups]
 dev = ["ruff>=0.17.6"]

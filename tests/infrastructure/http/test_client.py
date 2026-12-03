@@ -28,8 +28,6 @@ class TestHttpClient(unittest.TestCase):
         config = HttpClientConfig(
             url="https://example.test",
             timeout_s=5.0,
-            batch_size=10,
-            cooldown_s=1.0,
         )
         with patch("infrastructure.http.client.httpx2.Client") as mock_client:
             http = HttpClient(

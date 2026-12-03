@@ -75,3 +75,25 @@ class TestRedisQueueClient(unittest.TestCase):
         queue = RedisQueueClient(RedisConfig(), client=MagicMock())
         with self.assertRaises(ValueError):
             queue.dequeue("urls", timeout=-1)
+
+    def test_dequeue_batch(self) -> None:
+        mock_client = MagicMock()
+        mock_client.lpop.side_effect = [
+            ["https://a.test", "https://b.test"],
+            "https://c.test",
+            None,
+        ]
+        queue = RedisQueueClient(RedisConfig(), client=mock_client)
+
+        self.assertEqual(
+            queue.dequeue_batch("urls", 20),
+            ["https://a.test", "https://b.test"],
+        )
+        mock_client.lpop.assert_any_call("urls", count=20)
+        self.assertEqual(queue.dequeue_batch("urls", 5), ["https://c.test"])
+        self.assertEqual(queue.dequeue_batch("urls", 5), [])
+
+    def test_dequeue_batch_invalid_max_items_raises_value_error(self) -> None:
+        queue = RedisQueueClient(RedisConfig(), client=MagicMock())
+        with self.assertRaises(ValueError):
+            queue.dequeue_batch("urls", 0)

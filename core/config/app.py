@@ -1,10 +1,15 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.config.database import DatabaseConfig, load_database_config
 from core.config.env import EnvReader
 from core.config.http import HttpClientConfig, load_http_client_config
+from core.config.logging import LoggingConfig, load_logging_config
 from core.config.redis import RedisConfig, load_redis_config
+from core.config.result_submit import (
+    ResultSubmitConfig,
+    load_result_submit_config,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,6 +19,10 @@ class AppConfig:
     database: DatabaseConfig
     redis: RedisConfig
     http: HttpClientConfig
+    logging: LoggingConfig = field(default_factory=LoggingConfig)
+    result_submit: ResultSubmitConfig = field(
+        default_factory=ResultSubmitConfig
+    )
 
 
 def load_config(env_file: Path | None = Path(".env")) -> AppConfig:
@@ -38,4 +47,6 @@ def load_config(env_file: Path | None = Path(".env")) -> AppConfig:
         database=load_database_config(reader),
         redis=load_redis_config(reader),
         http=load_http_client_config(reader),
+        logging=load_logging_config(reader),
+        result_submit=load_result_submit_config(reader),
     )
