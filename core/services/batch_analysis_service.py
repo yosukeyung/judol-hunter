@@ -22,6 +22,10 @@ class BatchAnalysisService:
         self._website_analysis = website_analysis
         self._semaphore = asyncio.Semaphore(max(1, max_concurrency))
 
+    async def close(self) -> None:
+        """Release resources held by the website analysis service."""
+        await self._website_analysis.close()
+
     async def execute(
         self,
         items: list[str | CrawlItem],
