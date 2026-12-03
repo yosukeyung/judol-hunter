@@ -1,5 +1,3 @@
-from typing import Protocol
-
 import httpx2
 
 from core.entities.website import Website
@@ -12,14 +10,6 @@ PROMPT = (
     "defacement_judol, phishing, pinjol_ilegal, clean. Return only JSON "
     "with is_illegal, category, confidence (0-100), indicators, reasoning.\n\n"
 )
-
-
-class AIModel(Protocol):
-    """Contract shared by offline and external AI classification models."""
-
-    provider_name: str
-
-    async def classify(self, website: Website) -> AIModelResultModel: ...
 
 
 class OllamaClassifier:

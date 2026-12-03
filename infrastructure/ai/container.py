@@ -1,12 +1,12 @@
 import httpx2
 
+from core.ai.model import AIModel
 from core.config.ai import AIConfig
 from core.config.app import AppConfig
 from core.services.batch_analysis_service import BatchAnalysisService
 from core.services.keyword_filter import KeywordFilterService
 from core.services.website_analysis_service import WebsiteAnalysisService
 from infrastructure.ai.model import (
-    AIModel,
     DeepSeekClassifier,
     GeminiClassifier,
     OllamaClassifier,
