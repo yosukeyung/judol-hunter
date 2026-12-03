@@ -1,0 +1,65 @@
+from core.entities.classification import Classification
+from core.entities.website import Website
+from core.interfaces.classifier import Classifier
+from core.interfaces.crawler import WebsiteCrawler
+from core.interfaces.result_repository import ResultRepository
+from core.services.content_preprocessor import ContentPreprocessor
+from core.services.keyword_filter import KeywordFilter
+from core.types.detection_category import DetectionCategory
+
+
+class AnalyzeWebsiteUseCase:
+    """Fetch, preprocess, classify, and persist one website result."""
+
+    def __init__(
+        self,
+        crawler: WebsiteCrawler,
+        preprocessor: ContentPreprocessor,
+        keyword_filter: KeywordFilter,
+        classifier: Classifier,
+        repository: ResultRepository,
+    ) -> None:
+        self._crawler = crawler
+        self._preprocessor = preprocessor
+        self._keyword_filter = keyword_filter
+        self._classifier = classifier
+        self._repository = repository
+
+    async def execute(self, url: str, raw_html_or_text: str | None = None) -> Classification:
+        website = (
+            await self._crawler.crawl(url)
+            if raw_html_or_text is None
+            else Website(url=url, normalized_url=url, html_content=raw_html_or_text)
+        )
+        website = self._preprocessor.process(website)
+        content = " ".join(
+            value for value in (website.title, website.meta_description, website.extracted_text)
+            if value
+        )
+        matches = self._keyword_filter.analyze(content)
+        if not matches.matched:
+            result = Classification(
+                url=website.url,
+                is_illegal=False,
+                category=DetectionCategory.CLEAN,
+                confidence=90,
+                indicators=[],
+                reasoning="Insufficient suspicious keyword evidence for AI classification.",
+                provider="keyword-filter",
+                model="rules",
+            )
+        else:
+            try:
+                result = await self._classifier.classify(website)
+            except Exception as exc:
+                result = Classification(
+                    url=website.url,
+                    is_illegal=False,
+                    category=DetectionCategory.CLEAN,
+                    confidence=0,
+                    indicators=[],
+                    reasoning=f"Classification failed: {exc}",
+                    provider=getattr(self._classifier, "provider_name", "unknown"),
+                )
+        await self._repository.save(result)
+        return result
