@@ -22,6 +22,12 @@ class WebsiteAnalysisService:
         self._keyword_filter = keyword_filter
         self._classifier = classifier
 
+    async def close(self) -> None:
+        """Release resources held by an injected classifier, when supported."""
+        close = getattr(self._classifier, "close", None)
+        if close is not None:
+            await close()
+
     async def execute(
         self,
         url: str,
@@ -56,7 +62,17 @@ class WebsiteAnalysisService:
             )
         else:
             try:
-                result = await self._classifier.classify(website)
+                ai_result = await self._classifier.classify(website)
+                result = Classification(
+                    url=website.url,
+                    is_illegal=ai_result.is_illegal,
+                    category=ai_result.category,
+                    confidence=ai_result.confidence,
+                    indicators=ai_result.indicators,
+                    reasoning=ai_result.reasoning,
+                    provider=ai_result.provider,
+                    model=ai_result.model,
+                )
             except Exception as exc:
                 result = Classification(
                     url=website.url,

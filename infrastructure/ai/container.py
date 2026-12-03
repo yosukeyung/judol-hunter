@@ -1,3 +1,5 @@
+import httpx2
+
 from core.config.ai import AIConfig
 from core.config.app import AppConfig
 from core.services.batch_analysis_service import BatchAnalysisService
@@ -17,7 +19,11 @@ from infrastructure.scraper.preprocessor import HTMLPreprocessor
 def build_classifier(config: AIConfig) -> AIModel:
     if config.provider == "ollama":
         provider = config.ollama
-        return OllamaClassifier(provider.base_url or "", provider.model, config.timeout_s)
+        http_client = httpx2.AsyncClient(
+            base_url=provider.base_url or "",
+            timeout=config.timeout_s,
+        )
+        return OllamaClassifier(http_client, provider.model)
     if config.provider == "openai":
         provider = config.openai
         return OpenAIClassifier(provider.api_key or "", provider.model, config.timeout_s)

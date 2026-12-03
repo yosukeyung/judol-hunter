@@ -1,16 +1,16 @@
 import asyncio
 import unittest
 
-from core.entities.classification import Classification
 from core.entities.website import Website
+from core.model.ai_model_result import AIModelResultModel
 from core.types.detection_category import DetectionCategory
-from infrastructure.ai.model import parse_model_response
+from infrastructure.ai.utils import parse_model_response
 
 
 class TestClassifier:
     provider_name = "test"
 
-    async def classify(self, website: Website) -> Classification:
+    async def classify(self, website: Website) -> AIModelResultModel:
         text = " ".join(
             value
             for value in (
@@ -25,8 +25,7 @@ class TestClassifier:
             if "pinjol" in text or "pinjaman online" in text
             else DetectionCategory.JUDOL
         )
-        return Classification(
-            website.url,
+        return AIModelResultModel(
             True,
             category,
             75,
@@ -42,7 +41,6 @@ class TestAIModel(unittest.TestCase):
         result = parse_model_response(
             '{"is_illegal": true, "category": "judol", "confidence": 120, '
             '"indicators": ["slot"], "reasoning": "evidence"}',
-            Website("https://example.test", "https://example.test"),
             "test",
             "model",
         )

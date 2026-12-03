@@ -1,12 +1,10 @@
-import json
-import math
-from typing import Any, Protocol
+from typing import Protocol
 
 import httpx2
 
-from core.entities.classification import Classification
 from core.entities.website import Website
-from core.types.detection_category import DetectionCategory
+from core.model.ai_model_result import AIModelResultModel
+from infrastructure.ai.utils import parse_model_response
 
 
 PROMPT = (
@@ -21,56 +19,31 @@ class AIModel(Protocol):
 
     provider_name: str
 
-    async def classify(self, website: Website) -> Classification: ...
-
-
-def parse_model_response(raw: str, website: Website, provider: str, model: str) -> Classification:
-    try:
-        payload: Any = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"Invalid classifier response: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise ValueError("Classifier response was not a JSON object")
-    category_value = payload.get("category", DetectionCategory.CLEAN.value)
-    try:
-        category = DetectionCategory(category_value)
-    except ValueError:
-        category = DetectionCategory.CLEAN
-    try:
-        confidence = float(payload.get("confidence", 0))
-    except (TypeError, ValueError):
-        confidence = 0
-    if not math.isfinite(confidence):
-        confidence = 0
-    indicators = payload.get("indicators", [])
-    indicators = [item for item in indicators if isinstance(item, str)][:5] if isinstance(indicators, list) else []
-    reasoning = payload.get("reasoning", "No reasoning provided")
-    return Classification(
-        url=website.url,
-        is_illegal=bool(payload.get("is_illegal", payload.get("isIllegal", False))),
-        category=category,
-        confidence=max(0, min(100, confidence)),
-        indicators=indicators,
-        reasoning=reasoning if isinstance(reasoning, str) else "No reasoning provided",
-        provider=provider,
-        model=model,
-    )
+    async def classify(self, website: Website) -> AIModelResultModel: ...
 
 
 class OllamaClassifier:
     provider_name = "ollama"
 
-    def __init__(self, base_url: str, model: str, timeout_s: float = 120.0) -> None:
-        self._base_url, self._model, self._timeout_s = base_url.rstrip("/"), model, timeout_s
+    def __init__(
+        self,
+        http_client: httpx2.AsyncClient,
+        model: str,
+    ) -> None:
+        self._http_client = http_client
+        self._model = model
 
-    async def classify(self, website: Website) -> Classification:
+    async def close(self) -> None:
+        """Close the injected HTTP client owned by the composition root."""
+        await self._http_client.aclose()
+
+    async def classify(self, website: Website) -> AIModelResultModel:
         payload = {"model": self._model, "stream": False, "format": "json", "options": {"temperature": 0.1},
                    "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": f"URL: {website.url}\n{website.extracted_text}"}]}
-        async with httpx2.AsyncClient(timeout=self._timeout_s) as client:
-            response = await client.post(f"{self._base_url}/api/chat", json=payload)
-            response.raise_for_status()
+        response = await self._http_client.post("/api/chat", json=payload)
+        response.raise_for_status()
         content = response.json().get("message", {}).get("content", "{}")
-        return parse_model_response(content, website, self.provider_name, self._model)
+        return parse_model_response(content, self.provider_name, self._model)
 
 
 class OpenAIClassifier:
@@ -84,7 +57,7 @@ class OpenAIClassifier:
         self._client = AsyncOpenAI(api_key=api_key, timeout=timeout_s)
         self._model = model
 
-    async def classify(self, website: Website) -> Classification:
+    async def classify(self, website: Website) -> AIModelResultModel:
         response = await self._client.chat.completions.create(
             model=self._model,
             temperature=0.1,
@@ -95,7 +68,7 @@ class OpenAIClassifier:
             ],
         )
         content = response.choices[0].message.content or "{}"
-        return parse_model_response(content, website, self.provider_name, self._model)
+        return parse_model_response(content, self.provider_name, self._model)
 
 
 class DeepSeekClassifier:
@@ -113,7 +86,7 @@ class DeepSeekClassifier:
         )
         self._model = model
 
-    async def classify(self, website: Website) -> Classification:
+    async def classify(self, website: Website) -> AIModelResultModel:
         response = await self._client.chat.completions.create(
             model=self._model,
             temperature=0.1,
@@ -124,7 +97,7 @@ class DeepSeekClassifier:
             ],
         )
         content = response.choices[0].message.content or "{}"
-        return parse_model_response(content, website, self.provider_name, self._model)
+        return parse_model_response(content, self.provider_name, self._model)
 
 
 class GeminiClassifier:
@@ -138,7 +111,7 @@ class GeminiClassifier:
         self._client = genai.Client(api_key=api_key)
         self._model = model
 
-    async def classify(self, website: Website) -> Classification:
+    async def classify(self, website: Website) -> AIModelResultModel:
         from google.genai import types
 
         response = await self._client.aio.models.generate_content(
@@ -149,6 +122,4 @@ class GeminiClassifier:
                 response_mime_type="application/json",
             ),
         )
-        return parse_model_response(
-            response.text or "{}", website, self.provider_name, self._model
-        )
+        return parse_model_response(response.text or "{}", self.provider_name, self._model)
