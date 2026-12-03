@@ -2,14 +2,14 @@ from core.entities.classification import Classification
 from core.entities.website import Website
 from core.interfaces.classifier import Classifier
 from core.interfaces.crawler import WebsiteCrawler
-from repository.result_repository import ResultRepository
 from core.services.content_preprocessor import ContentPreprocessorService
 from core.services.keyword_filter import KeywordFilterService
 from core.types.detection_category import DetectionCategory
+from repository.result_repository import ResultRepository
 
 
-class AnalyzeWebsiteUseCase:
-    """Fetch, preprocess, classify, and persist one website result."""
+class WebsiteAnalysisService:
+    """Analyze one website and persist its classification result."""
 
     def __init__(
         self,
@@ -25,7 +25,11 @@ class AnalyzeWebsiteUseCase:
         self._classifier = classifier
         self._repository = repository
 
-    async def execute(self, url: str, raw_html_or_text: str | None = None) -> Classification:
+    async def execute(
+        self,
+        url: str,
+        raw_html_or_text: str | None = None,
+    ) -> Classification:
         website = (
             await self._crawler.crawl(url)
             if raw_html_or_text is None
@@ -33,7 +37,12 @@ class AnalyzeWebsiteUseCase:
         )
         website = self._preprocessor.process(website)
         content = " ".join(
-            value for value in (website.title, website.meta_description, website.extracted_text)
+            value
+            for value in (
+                website.title,
+                website.meta_description,
+                website.extracted_text,
+            )
             if value
         )
         matches = self._keyword_filter.analyze(content)

@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from core.config.app import AppConfig
+from core.services.batch_analysis_service import BatchAnalysisService
 from core.services.keyword_filter import KeywordFilterService
-from core.use_cases.analyze_batch import AnalyzeBatchUseCase
-from core.use_cases.analyze_website import AnalyzeWebsiteUseCase
+from core.services.website_analysis_service import WebsiteAnalysisService
 from infrastructure.ai.model import (
     DeepSeekClassifier,
     GeminiClassifier,
@@ -30,12 +30,15 @@ def build_classifier(config: AppConfig):
     raise ValueError(f"Unsupported AI_PROVIDER: {config.ai.provider}")
 
 
-def build_application(config: AppConfig, output_path: str | Path = "data/results/classifications.json") -> AnalyzeBatchUseCase:
-    analyze = AnalyzeWebsiteUseCase(
+def build_application(
+    config: AppConfig,
+    output_path: str | Path = "data/results/classifications.json",
+) -> BatchAnalysisService:
+    analyze = WebsiteAnalysisService(
         HTTPCrawler(config.ai.timeout_s, config.ai.max_content_length),
         HTMLPreprocessor(config.ai.max_content_length),
         KeywordFilterService(),
         build_classifier(config),
         JSONResultRepository(output_path),
     )
-    return AnalyzeBatchUseCase(analyze, config.ai.max_concurrent_analyses)
+    return BatchAnalysisService(analyze, config.ai.max_concurrent_analyses)
