@@ -4,10 +4,11 @@ from pathlib import Path
 
 from core.entities.classification import Classification
 from core.types.detection_category import DetectionCategory
+from repository.result_repository import ResultRepository
 
 
-class JSONRepository:
-    """Small local repository for development and offline pipeline runs."""
+class JSONResultRepository(ResultRepository):
+    """JSON-backed result repository for local and development runs."""
 
     def __init__(self, output_path: str | Path) -> None:
         self._output_path = Path(output_path)
@@ -19,7 +20,10 @@ class JSONRepository:
     def _save(self, result: Classification) -> None:
         records = self._read()
         records.append(result.to_dict())
-        self._output_path.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+        self._output_path.write_text(
+            json.dumps(records, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
 
     async def get_by_url(self, url: str) -> Classification | None:
         records = await asyncio.to_thread(self._read)
