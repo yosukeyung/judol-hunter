@@ -7,9 +7,9 @@ from core.config.bootstrap import bootstrap
 from core.config.http import HttpClientConfig
 from core.config.result_submit import ResultSubmitConfig
 from core.logging.logger import get_logger
+from core.utils.key_builder import build_illegal_urls_redis_key
 from infrastructure.http.client import HttpClient
 from infrastructure.queue.client import RedisQueueClient
-from infrastructure.queue.utils import build_illegal_urls_redis_key
 
 logger = get_logger(__name__)
 

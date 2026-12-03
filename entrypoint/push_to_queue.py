@@ -5,8 +5,8 @@ from pathlib import Path
 from core.config.app import AppConfig
 from core.config.bootstrap import bootstrap
 from core.logging.logger import get_logger
+from core.utils.key_builder import build_illegal_urls_redis_key
 from infrastructure.queue.client import RedisQueueClient
-from infrastructure.queue.utils import build_illegal_urls_redis_key
 
 logger = get_logger(__name__)
 

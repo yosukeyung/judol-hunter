@@ -3,7 +3,7 @@ from typing import TypedDict
 
 from core.entities.classification import Classification
 from core.services.website_analysis_service import WebsiteAnalysisService
-from core.utils.url import normalize_url
+from core.utils.url_helper import normalize_url
 
 
 class CrawlItem(TypedDict, total=False):

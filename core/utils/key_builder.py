@@ -7,4 +7,4 @@ def build_illegal_urls_redis_key(prefix: str) -> str:
     Returns:
         Full Redis key name.
     """
-    return f"{prefix}illegal_urls"
+    return f"{prefix}:illegal_urls"

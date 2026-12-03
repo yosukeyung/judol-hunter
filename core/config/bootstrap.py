@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from core.config.app import AppConfig, load_config
-from infrastructure.logging.logger import configure_logging
+from core.logging.logger import configure_logging
 
 
 def bootstrap(env_file: Path | None = Path(".env")) -> AppConfig:
