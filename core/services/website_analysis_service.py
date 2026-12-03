@@ -5,7 +5,6 @@ from core.interfaces.crawler import WebsiteCrawler
 from core.services.content_preprocessor import ContentPreprocessorService
 from core.services.keyword_filter import KeywordFilterService
 from core.types.detection_category import DetectionCategory
-from repository.result_repository import ResultRepository
 
 
 class WebsiteAnalysisService:
@@ -17,13 +16,11 @@ class WebsiteAnalysisService:
         preprocessor: ContentPreprocessorService,
         keyword_filter: KeywordFilterService,
         classifier: Classifier,
-        repository: ResultRepository,
     ) -> None:
         self._crawler = crawler
         self._preprocessor = preprocessor
         self._keyword_filter = keyword_filter
         self._classifier = classifier
-        self._repository = repository
 
     async def execute(
         self,
@@ -70,5 +67,4 @@ class WebsiteAnalysisService:
                     reasoning=f"Classification failed: {exc}",
                     provider=getattr(self._classifier, "provider_name", "unknown"),
                 )
-        await self._repository.save(result)
         return result

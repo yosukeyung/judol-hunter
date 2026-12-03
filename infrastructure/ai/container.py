@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from core.config.app import AppConfig
 from core.services.batch_analysis_service import BatchAnalysisService
 from core.services.keyword_filter import KeywordFilterService
@@ -10,7 +8,6 @@ from infrastructure.ai.model import (
     OllamaClassifier,
     OpenAIClassifier,
 )
-from repository.impl.result_repository_impl import JSONResultRepository
 from infrastructure.scraper.http_crawler import HTTPCrawler
 from infrastructure.scraper.preprocessor import HTMLPreprocessor
 
@@ -29,13 +26,11 @@ def build_classifier(config: AppConfig):
 
 def build_application(
     config: AppConfig,
-    output_path: str | Path = "data/results/classifications.json",
 ) -> BatchAnalysisService:
     analyze = WebsiteAnalysisService(
         HTTPCrawler(config.ai.timeout_s, config.ai.max_content_length),
         HTMLPreprocessor(config.ai.max_content_length),
         KeywordFilterService(),
         build_classifier(config),
-        JSONResultRepository(output_path),
     )
     return BatchAnalysisService(analyze, config.ai.max_concurrent_analyses)
