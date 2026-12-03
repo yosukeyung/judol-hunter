@@ -7,7 +7,6 @@ from core.services.website_analysis_service import WebsiteAnalysisService
 from infrastructure.ai.model import (
     DeepSeekClassifier,
     GeminiClassifier,
-    MockClassifier,
     OllamaClassifier,
     OpenAIClassifier,
 )
@@ -17,8 +16,6 @@ from infrastructure.scraper.preprocessor import HTMLPreprocessor
 
 
 def build_classifier(config: AppConfig):
-    if config.ai.provider == "mock":
-        return MockClassifier()
     if config.ai.provider == "ollama":
         return OllamaClassifier(config.ai.ollama_base_url, config.ai.ollama_model, config.ai.timeout_s)
     if config.ai.provider == "openai":

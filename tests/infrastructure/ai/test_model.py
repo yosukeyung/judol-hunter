@@ -1,9 +1,40 @@
 import asyncio
 import unittest
 
+from core.entities.classification import Classification
 from core.entities.website import Website
 from core.types.detection_category import DetectionCategory
-from infrastructure.ai.model import MockClassifier, parse_model_response
+from infrastructure.ai.model import parse_model_response
+
+
+class TestClassifier:
+    provider_name = "test"
+
+    async def classify(self, website: Website) -> Classification:
+        text = " ".join(
+            value
+            for value in (
+                website.title,
+                website.meta_description,
+                website.extracted_text,
+            )
+            if value
+        ).casefold()
+        category = (
+            DetectionCategory.PINJOL_ILEGAL
+            if "pinjol" in text or "pinjaman online" in text
+            else DetectionCategory.JUDOL
+        )
+        return Classification(
+            website.url,
+            True,
+            category,
+            75,
+            [category.value],
+            "Test classification.",
+            "test",
+            "rules",
+        )
 
 
 class TestAIModel(unittest.TestCase):
@@ -24,5 +55,5 @@ class TestAIModel(unittest.TestCase):
             "https://example.test",
             extracted_text="pinjol dan pinjaman online cepat",
         )
-        result = asyncio.run(MockClassifier().classify(website))
+        result = asyncio.run(TestClassifier().classify(website))
         self.assertEqual(result.category, DetectionCategory.PINJOL_ILEGAL)

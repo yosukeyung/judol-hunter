@@ -57,22 +57,6 @@ def parse_model_response(raw: str, website: Website, provider: str, model: str) 
     )
 
 
-class MockClassifier:
-    provider_name = "mock"
-
-    async def classify(self, website: Website) -> Classification:
-        text = " ".join(value for value in (website.title, website.meta_description, website.extracted_text) if value).casefold()
-        if any(term in text for term in ("hacked by", "defaced by")) and "judi" in text:
-            category = DetectionCategory.DEFACEMENT_JUDOL
-        elif any(term in text for term in ("pinjol", "pinjaman online")):
-            category = DetectionCategory.PINJOL_ILEGAL
-        elif any(term in text for term in ("otp", "kata sandi", "verifikasi akun")):
-            category = DetectionCategory.PHISHING
-        else:
-            category = DetectionCategory.JUDOL
-        return Classification(website.url, True, category, 75, [category.value], "Offline rule-based classification.", "mock", "rules")
-
-
 class OllamaClassifier:
     provider_name = "ollama"
 

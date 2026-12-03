@@ -5,7 +5,7 @@ from core.config.env import EnvReader
 
 @dataclass(frozen=True, slots=True)
 class AIConfig:
-    provider: str = "mock"
+    provider: str = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
     openai_api_key: str = ""
@@ -21,7 +21,7 @@ class AIConfig:
 
 def load_ai_config(reader: EnvReader) -> AIConfig:
     return AIConfig(
-        provider=reader.get_str("AI_PROVIDER", "mock"),
+        provider=reader.get_str("AI_PROVIDER", "ollama"),
         ollama_base_url=reader.get_str("OLLAMA_BASE_URL", "http://localhost:11434"),
         ollama_model=reader.get_str("OLLAMA_MODEL", "qwen2.5:7b-instruct-q4_K_M"),
         openai_api_key=reader.get_str("OPENAI_API_KEY", ""),
