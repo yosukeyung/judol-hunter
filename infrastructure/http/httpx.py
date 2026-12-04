@@ -4,15 +4,13 @@ from typing import Self
 
 import httpx2
 
-from core.config.http import HttpClientConfig
-
 
 class HttpxClient:
     """Synchronous HTTP client backed by ``httpx2.Client``."""
 
     def __init__(
         self,
-        config: HttpClientConfig | None = None,
+        base_url: str,
         *,
         follow_redirects: bool = True,
         verify: bool = True,
@@ -20,14 +18,11 @@ class HttpxClient:
         headers: Mapping[str, str] | None = None,
         client: httpx2.Client | None = None,
     ) -> None:
-        resolved = config if config is not None else HttpClientConfig()
-        self._config = resolved
         self._client: httpx2.Client = (
             client
             if client is not None
             else httpx2.Client(
-                base_url=resolved.url,
-                timeout=resolved.timeout_s,
+                base_url=base_url,
                 follow_redirects=follow_redirects,
                 verify=verify,
                 http2=http2,
