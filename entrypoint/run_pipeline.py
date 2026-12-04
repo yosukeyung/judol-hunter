@@ -13,7 +13,7 @@ def main() -> None:
 
 
 async def run(config: AppConfig) -> None:
-    input_path = Path("data/samples.json")
+    input_path = Path("mocks/samples.json")
     items = json.loads(input_path.read_text(encoding="utf-8"))
 
     # analyze = WebsiteAnalysisService(
