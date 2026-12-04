@@ -4,6 +4,15 @@ from core.config.env import EnvReader
 
 
 @dataclass(frozen=True, slots=True)
+class DatabasePoolConfig:
+    """Database connection pool configuration loaded from environment variables."""
+
+    min_size: int = 2
+    max_size: int = 5
+    max_idle_s: float = 60.0
+
+
+@dataclass(frozen=True, slots=True)
 class DatabaseConfig:
     """Database connection configuration loaded from environment variables."""
 
@@ -12,6 +21,7 @@ class DatabaseConfig:
     username: str = "hackathon_anti_judol"
     password: str = ""
     name: str = "hackathon_anti_judol"
+    pool: DatabasePoolConfig = DatabasePoolConfig()
 
 
 def load_database_config(reader: EnvReader) -> DatabaseConfig:
@@ -32,4 +42,11 @@ def load_database_config(reader: EnvReader) -> DatabaseConfig:
         username=reader.get_str("DB_USERNAME", "hackathon_anti_judol"),
         password=reader.get_str("DB_PASSWORD", ""),
         name=reader.get_str("DB_NAME", "hackathon_anti_judol"),
+        pool=DatabasePoolConfig(
+            min_size=reader.get_int("DB_POOL_MIN_SIZE", 2, min_value=1),
+            max_size=reader.get_int("DB_POOL_MIN_SIZE", 5, min_value=1),
+            max_idle_s=reader.get_float(
+                "DB_POOL_MAX_IDLE_S", 60.0, min_value=0.1
+            ),
+        ),
     )

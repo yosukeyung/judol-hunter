@@ -4,7 +4,6 @@ import httpx2
 
 from core.config.app import AppConfig
 from core.config.bootstrap import bootstrap
-from core.config.http import HttpClientConfig
 from core.config.result_submit import ResultSubmitConfig
 from core.utils.key_builder import build_illegal_urls_redis_key
 from infrastructure.http.httpx import HttpxClient
@@ -39,7 +38,7 @@ async def run(
     Raises:
         ValueError: If ``RESULT_SUBMIT_URL`` is not configured.
     """
-    if not config.http.url:
+    if not config.result_submit.url:
         raise ValueError("RESULT_SUBMIT_URL must be configured.")
 
     queue_key = build_illegal_urls_redis_key(config.redis.prefix)
@@ -47,14 +46,13 @@ async def run(
 
     async with (
         RedisQueueClient(config.redis) as queue,
-        HttpxClient(config.http) as http,
+        HttpxClient(config.result_submit.url) as http,
     ):
         logger.info("Worker listening on Redis queue key %r.", queue_key)
         while max_iterations is None or iterations < max_iterations:
             await process_next_batch(
                 queue,
                 http,
-                config.http,
                 queue_key,
                 config.result_submit,
                 poll_timeout_s=poll_timeout_s,
@@ -65,7 +63,6 @@ async def run(
 async def process_next_batch(
     queue: RedisQueueClient,
     http: HttpxClient,
-    http_config: HttpClientConfig,
     queue_key: str,
     result_submit: ResultSubmitConfig,
     *,
@@ -93,12 +90,12 @@ async def process_next_batch(
         batch.extend(await queue.dequeue_batch(queue_key, remaining))
 
     try:
-        response = http.post(http_config.url, json={"urls": batch})
+        response = http.post(result_submit.url, json={"urls": batch})
         response.raise_for_status()
-        logger.info("Submitted %d URL(s) to %s.", len(batch), http_config.url)
+        logger.info("Submitted %d URL(s) to %s.", len(batch), result_submit.url)
     except httpx2.HTTPError:
         logger.exception(
-            "Failed to submit %d URL(s) to %s.", len(batch), http_config.url
+            "Failed to submit %d URL(s) to %s.", len(batch), result_submit.url
         )
 
     if result_submit.cooldown_s > 0:

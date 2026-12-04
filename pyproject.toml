@@ -32,3 +32,11 @@ target-version = "py314"
 quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
+
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "entrypoint"
