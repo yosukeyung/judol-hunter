@@ -5,7 +5,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx2
 
-from core.entities.website import Website
+from core.entity.website import Website
 
 
 class HTTPCrawler:

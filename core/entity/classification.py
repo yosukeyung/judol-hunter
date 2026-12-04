@@ -1,8 +1,8 @@
 import uuid
 from dataclasses import dataclass, field
 
-from core.entities.base import Entity
-from core.enums.detection_category import DetectionCategory
+from core.entity.base import Entity
+from core.enum.detection_category import DetectionCategory
 
 
 @dataclass(slots=True)

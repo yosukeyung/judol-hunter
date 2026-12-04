@@ -2,6 +2,7 @@ import asyncio
 import unittest
 
 from core.services.batch_analysis_service import BatchAnalysisService
+
 from core.utils.url_helper import normalize_url
 
 

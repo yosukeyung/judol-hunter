@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from core.enums.detection_category import DetectionCategory
+from core.enum.detection_category import DetectionCategory
 
 
 @dataclass(frozen=True, slots=True)

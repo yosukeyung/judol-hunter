@@ -4,6 +4,7 @@ import unittest
 from core.entities.website import Website
 from core.enums.detection_category import DetectionCategory
 from core.models.ai_model_result import AIModelResultModel
+
 from infrastructure.ai.utils import parse_model_response
 
 

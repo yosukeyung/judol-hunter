@@ -2,8 +2,8 @@ import json
 import math
 from typing import Any
 
-from core.enums.detection_category import DetectionCategory
-from core.models.ai_model_result import AIModelResultModel
+from core.enum.detection_category import DetectionCategory
+from core.model.ai_model_result import AIModelResultModel
 
 
 def parse_model_response(

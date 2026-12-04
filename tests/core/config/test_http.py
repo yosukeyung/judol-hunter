@@ -2,8 +2,9 @@ import os
 import unittest
 from unittest.mock import patch
 
-from core.config.env import EnvReader
 from core.config.http import HttpClientConfig, load_http_client_config
+
+from core.config.env import EnvReader
 
 
 class TestHttpClientConfig(unittest.TestCase):

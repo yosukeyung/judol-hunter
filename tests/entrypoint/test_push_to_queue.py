@@ -3,9 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from core.config.http import HttpClientConfig
+
 from core.config.app import AppConfig
 from core.config.database import DatabaseConfig
-from core.config.http import HttpClientConfig
 from core.config.redis import RedisConfig
 from entrypoint.push_to_queue import main, push_urls_to_queue
 

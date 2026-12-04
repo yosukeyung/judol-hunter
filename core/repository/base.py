@@ -3,7 +3,7 @@ from typing import Any
 from psycopg import sql
 from psycopg.rows import class_row
 
-from core.entities.base import Entity
+from core.entity.base import Entity
 from infrastructure.db.tx_manager import TxManager
 from infrastructure.logging.logger import get_logger
 

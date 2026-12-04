@@ -1,13 +1,13 @@
-from typing import ClassVar, Protocol
+from typing import Protocol
 
-from core.entities.website import Website
-from core.models.ai_model_result import AIModelResultModel
+from core.entity.website import Website
+from core.model.ai_model_result import AIModelResultModel
 
 
 class AIClassifier(Protocol):
     """Protocol implemented by AI classification gateways."""
 
-    provider_name: ClassVar[str]
+    provider_name: str
 
     async def classify(self, website: Website) -> AIModelResultModel: ...
 

@@ -1,8 +1,8 @@
 import httpx2
 
 from core.config.ai import AIProviderConfig
-from core.entities.website import Website
-from core.models.ai_model_result import AIModelResultModel
+from core.entity.website import Website
+from core.model.ai_model_result import AIModelResultModel
 from infrastructure.ai.constants import PROMPT
 from infrastructure.ai.utils import parse_model_response
 

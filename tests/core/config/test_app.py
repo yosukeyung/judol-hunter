@@ -4,9 +4,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from core.config.http import HttpClientConfig
+
 from core.config.app import AppConfig, load_config
 from core.config.database import DatabaseConfig
-from core.config.http import HttpClientConfig
 from core.config.logging import LoggingConfig
 from core.config.redis import RedisConfig
 from core.config.result_submit import ResultSubmitConfig

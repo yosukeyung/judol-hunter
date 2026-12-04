@@ -1,11 +1,11 @@
 import asyncio
 
 from core.crawler.model import WebsiteCrawler
-from core.entities.classification import Classification
-from core.entities.website import Website
-from core.enums.detection_category import DetectionCategory
-from core.models.crawl import CrawlItem
-from core.services.keyword_filter import KeywordFilterService
+from core.entity.classification import Classification
+from core.entity.website import Website
+from core.enum.detection_category import DetectionCategory
+from core.model.crawl import CrawlItem
+from core.service.keyword_filter import KeywordFilterService
 from core.utils.url_helper import normalize_url
 from infrastructure.ai.base import AIClassifier
 from infrastructure.scraper.preprocessors.base import ContentPreprocessor

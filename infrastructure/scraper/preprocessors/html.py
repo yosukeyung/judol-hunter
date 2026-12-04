@@ -2,11 +2,11 @@ import re
 from html.parser import HTMLParser
 from typing import ClassVar
 
-from core.entities.website import Website
-from infrastructure.scraper.preprocessors.base import ContentPreprocessorService
+from core.entity.website import Website
+from infrastructure.scraper.preprocessors.base import ContentPreprocessor
 
 
-class HTMLPreprocessor(ContentPreprocessorService):
+class HTMLPreprocessor(ContentPreprocessor):
     def __init__(self, max_length: int = 2500) -> None:
         self._max_length = max_length
 

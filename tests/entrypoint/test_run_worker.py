@@ -2,10 +2,10 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import httpx2
+from core.config.http import HttpClientConfig
 
 from core.config.app import AppConfig
 from core.config.database import DatabaseConfig
-from core.config.http import HttpClientConfig
 from core.config.logging import LoggingConfig
 from core.config.redis import RedisConfig
 from core.config.result_submit import ResultSubmitConfig

@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from core.entities.website import Website
+from core.entity.website import Website
 
 
 class ContentPreprocessor(Protocol):

@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from core.config.http import HttpClientConfig
+
 from infrastructure.http.httpx import HttpxClient
 
 

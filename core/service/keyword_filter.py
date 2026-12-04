@@ -1,7 +1,7 @@
 import re
 
-from core.enums.detection_category import DetectionCategory
-from core.models.keyword_filter import KeywordFilterResult
+from core.enum.detection_category import DetectionCategory
+from core.model.keyword_filter import KeywordFilterResult
 
 
 class KeywordFilterService:

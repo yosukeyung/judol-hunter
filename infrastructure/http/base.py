@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from types import TracebackType
 
-from core.models.web_response import WebResponse
+from core.model.web_response import WebResponse
 
 
 class HttpClient:
