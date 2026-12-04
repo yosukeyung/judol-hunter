@@ -1,125 +1,240 @@
-# Biarin aja, nanti saya pecut ai untuk perbaiki ini
-
-from typing import ClassVar
+from typing import Any
 
 from psycopg import sql
-from psycopg.cursor_async import AsyncCursor
 from psycopg.rows import class_row
 
 from core.entities.base import Entity
+from infrastructure.db.tx_manager import TxManager
 from infrastructure.logging.logger import get_logger
 
 logger = get_logger(__name__)
 
 
 class Repository[T: Entity]:
-    entity: ClassVar[type[Entity]]
+    _entity: type[T]
 
-    async def find(self, cursor: AsyncCursor, id: str) -> T | None:
+    def __init__(self, tx_manager: TxManager) -> None:
+        self._tx_manager = tx_manager
+
+    async def find(self, pk: Any) -> T | None:
         """Find an entity by its ID.
 
         Args:
-            cursor: The database cursor to use for the operation.
-            id: The ID of the entity to retrieve.
+            pk: The PK of the entity to retrieve.
 
         Returns:
             The entity with the specified ID or None if not found.
         """
 
         logger.info(
-            "Getting entity from %s with ID: %s", self.entity.__tablename__, id
+            "Finding entity from %s with PK: %s", self._entity.__tablename__, pk
         )
 
-        cursor.row_factory = class_row(self.entity)
-
-        query = sql.SQL("SELECT * FROM {} WHERE id = %s").format(
-            sql.Identifier(self.entity.__tablename__),
+        query = sql.SQL("SELECT * FROM {} WHERE {} = %s").format(
+            self._entity.__table__, self._entity.__pk__
         )
-        await cursor.execute(query, (id,), prepare=True)
-        row = await cursor.fetchone()
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cursor:
+            await cursor.execute(query, (pk,), prepare=True)
+            return await cursor.fetchone()
 
-    async def find_all(self, cursor: AsyncCursor) -> list[T]:
+    async def find_all(self) -> list[T]:
         """Retrieve all entities from the database.
 
-        Args:
-            cursor: The database cursor to use for the operation.
+        Returns:
+            All entities from the database.
         """
 
-        logger.info("Getting all entities from %s", self.entity.__tablename__)
-
-        cursor.row_factory = class_row(self.entity)
+        logger.info("Finding all entities from %s", self._entity.__tablename__)
 
         query = sql.SQL("SELECT * FROM {}").format(
-            sql.Identifier(self.entity.__tablename__),
+            sql.Identifier(self._entity.__tablename__),
         )
-        await cursor.execute(query, prepare=True)
-        rows = await cursor.fetchall()
-        return rows
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cursor:
+            await cursor.execute(query, prepare=True)
+            return await cursor.fetchall()
 
-    async def create(self, cursor: AsyncCursor, entity: T) -> T:
-        """Save an entity to the database.
+    async def find_by(self, **criteria: Any) -> list[T]:
+        """Retrieve all matching criteria entities from the database.
 
         Args:
-            cursor: The database cursor to use for the operation.
-            entity: The entity to save.
+            criteria: The given criteria for database query.
+
+        Returns:
+            All entities matching criteria.
+        """
+
+        logger.info(
+            "Finding entities from %s with criteria %s",
+            self._entity.__tablename__,
+            criteria,
+        )
+
+        parts: list[sql.Composable] = []
+        params: list[Any] = []
+        for name, value in criteria.items():
+            if name not in self._entity.__columnnames__:
+                raise AttributeError(
+                    f"{self._entity.__name__} has no field '{name}'"
+                )
+            col = sql.Identifier(name)
+            if value is None:
+                parts.append(sql.SQL("{} IS NULL").format(col))
+            else:
+                parts.append(sql.SQL("{} = %s").format(col))
+                params.append(value)
+
+        where = (
+            sql.SQL(" WHERE ") + sql.SQL(" AND ").join(parts)
+            if parts
+            else sql.SQL("")
+        )
+        query = (
+            sql.SQL("SELECT {} FROM {}").format(
+                self._entity.__columns__, self._entity.__table__
+            )
+            + where
+        )
+
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cur:
+            await cur.execute(query, params)
+            return await cur.fetchall()
+
+    async def create(self, entity: T) -> T:
+        """Create an entity in the database.
+
+        Args:
+            entity: The entity to create.
 
         Returns:
             The saved entity.
         """
 
-        cols = [
-            col
-            for col in entity.__dict__
-            if not (col == "id" and getattr(entity, col) is None)
-        ]
-
-        q = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
-            sql.Identifier(entity.__tablename__),
-            sql.SQL(", ").join(map(sql.Identifier, cols)),
-            sql.SQL(", ").join(sql.Placeholder() * len(entity.__dict__)),
-            sql.SQL(", ").join(map(sql.Identifier, entity.__dict__.keys())),
+        logger.info(
+            "Creating new entry for entity in %s", self._entity.__tablename__
         )
 
-    async def update(self, cursor: AsyncCursor, entity: T) -> T:
+        data = {c: getattr(entity, c) for c in self._entity.__columnnames__}
+
+        query = sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING {}").format(
+            self._entity.__table__,
+            sql.SQL(", ").join(map(sql.Identifier, data)),
+            sql.SQL(", ").join(sql.Placeholder() * len(data)),
+            self._entity.__columns__,
+        )
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cursor:
+            await cursor.execute(query, list(data.values()), prepare=True)
+            return await cursor.fetchone()  # type: ignore[return-value]
+
+    async def bulk_create(self, entities: list[T]) -> list[T]:
+        """Bulk creating entities in a database.
+
+        Args:
+            entities: The entities to create.
+
+        Returns:
+            The created entities from the database.
+        """
+
+        if not entities:
+            return []
+
+        logger.info(
+            "Bulk creating %d entities in %s",
+            len(entities),
+            self._entity.__tablename__,
+        )
+
+        columns = list(self._entity.__columnnames__)
+        row_placeholders = (
+            sql.SQL("(")
+            + sql.SQL(", ").join(sql.Placeholder() * len(columns))
+            + sql.SQL(")")
+        )
+        params = [getattr(entity, c) for entity in entities for c in columns]
+
+        query = sql.SQL("INSERT INTO {} ({}) VALUES {} RETURNING {}").format(
+            self._entity.__table__,
+            sql.SQL(", ").join(map(sql.Identifier, columns)),
+            sql.SQL(", ").join([row_placeholders] * len(entities)),
+            self._entity.__columns__,
+        )
+
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cursor:
+            await cursor.execute(query, params, prepare=True)
+            return await cursor.fetchall()
+
+    async def update(self, pk: Any, **changes: Any) -> T | None:
         """Update an entity in the database.
 
         Args:
-            cursor: The database cursor to use for the operation.
-            entity: The entity to update.
+            pk: The PK of the entity to update.
+            changes: The attribute changes to update.
 
         Returns:
             The updated entity.
         """
 
-        cols = [
-            col
-            for col in entity.__dict__
-            if not (col == "id" and getattr(entity, col) is None)
-        ]
-
-        q = sql.SQL("UPDATE {} SET {} WHERE id = %s").format(
-            sql.Identifier(entity.__tablename__),
-            sql.SQL(", ").join(
-                sql.SQL("{} = {}").format(
-                    sql.Identifier(col), sql.Placeholder()
-                )
-                for col in cols
-            ),
+        logger.info(
+            "Updating entity from %s with PK: %s",
+            self._entity.__tablename__,
+            self._entity.__pkname__,
         )
 
-    async def delete(self, cursor: AsyncCursor, id: str) -> None:
+        if not changes:
+            return await self.find(pk)
+
+        changes_fields = set()
+        for change in changes:
+            if change not in self._entity.__columnnames__:
+                raise AttributeError(
+                    f"{self._entity.__name__} has no field '{change}'"
+                )
+            changes_fields.add(sql.Identifier(change))
+
+        query = sql.SQL("UPDATE {} SET {} WHERE {} = %s RETURNING {}").format(
+            self._entity.__table__,
+            sql.SQL(", ").join(
+                sql.SQL("{} = %s").format(f) for f in changes_fields
+            ),
+            self._entity.__pk__,
+            self._entity.__columns__,
+        )
+        async with self._tx_manager.get_connection().cursor(
+            row_factory=class_row(self._entity)
+        ) as cursor:
+            await cursor.execute(query, [*changes.values(), pk])
+            return await cursor.fetchone()
+
+    async def delete(self, pk: Any) -> bool:
         """Delete an entity from the database by its ID.
 
         Args:
-            cursor: The database cursor to use for the operation.
-            id: The ID of the entity to delete.
+            pk: The PK of the entity to delete.
+
+        Returns:
+            The indication if deletation success.
         """
 
         logger.info(
-            "Deleting entity from %s with ID: %s", self.entity.__tablename__, id
+            "Deleting entity from %s with PK: %s",
+            self._entity.__tablename__,
+            pk,
         )
 
-        query = sql.SQL("DELETE FROM {} WHERE id = %s").format(
-            sql.Identifier(self.entity.__tablename__),
+        query = sql.SQL("DELETE FROM {} WHERE {} = %s").format(
+            self._entity.__table__, self._entity.__pk__
         )
-        await cursor.execute(query, (id,), prepare=True)
+
+        async with self._tx_manager.get_connection().cursor() as cursor:
+            await cursor.execute(query, [pk])
+            return cursor.rowcount > 0

@@ -1,11 +1,16 @@
-from dataclasses import dataclass
+import uuid
+from dataclasses import dataclass, field
 
+from core.entities.base import Entity
 from core.enums.detection_category import DetectionCategory
 
 
 @dataclass(slots=True)
-class Classification:
+class Classification(Entity):
     """Validated classification result produced by a detector."""
+
+    __tablename__ = "classification"
+    __pkname__ = "url"
 
     url: str
     is_illegal: bool
@@ -13,6 +18,7 @@ class Classification:
     confidence: float
     indicators: list[str]
     reasoning: str
+    id: uuid.UUID = field(default_factory=uuid.uuid7)
     provider: str = "unknown"
     model: str = "unknown"
 
