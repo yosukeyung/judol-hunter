@@ -43,11 +43,11 @@ class RedisQueueClient:
 
     async def close(self) -> None:
         """Close the underlying Redis connection."""
-        await self._client.close()
+        await self._client.aclose()
 
-    def ping(self) -> bool:
+    async def ping(self) -> bool:
         """Return True if the Redis server responds to PING."""
-        return bool(self._client.ping())
+        return bool(await self._client.ping())
 
     async def enqueue(self, queue_key: str, *items: str) -> int:
         """Push one or more items onto the tail of the queue.
@@ -81,7 +81,7 @@ class RedisQueueClient:
             The popped item, or ``None`` if the queue is empty or timed out.
         """
         if timeout is None:
-            item = self._client.lpop(queue_key)
+            item = await self._client.lpop(queue_key)
             return str(item) if item is not None else None
 
         if timeout < 0:

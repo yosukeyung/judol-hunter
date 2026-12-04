@@ -4,9 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from core.config.http import HttpClientConfig
-
+from core.config.ai import AIConfig
 from core.config.app import AppConfig, load_config
+from core.config.crawler import CrawlerConfig
 from core.config.database import DatabaseConfig
 from core.config.logging import LoggingConfig
 from core.config.redis import RedisConfig
@@ -28,9 +28,10 @@ class TestAppConfig(unittest.TestCase):
             AppConfig(
                 database=DatabaseConfig(),
                 redis=RedisConfig(),
-                http=HttpClientConfig(),
                 logging=LoggingConfig(),
                 result_submit=ResultSubmitConfig(),
+                ai=AIConfig(),
+                crawler=CrawlerConfig(),
             ),
         )
 

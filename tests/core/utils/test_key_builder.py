@@ -1,14 +1,14 @@
 import unittest
 
-from infrastructure.queue.utils import build_illegal_urls_redis_key
+from core.utils.key_builder import build_illegal_urls_redis_key
 
 
-class TestQueueUtils(unittest.TestCase):
+class TestKeyBuilder(unittest.TestCase):
     """Unit tests for Redis queue key utilities."""
 
     def test_build_illegal_urls_redis_key_with_prefix(self) -> None:
         self.assertEqual(
-            build_illegal_urls_redis_key("hackathon_anti_judol:"),
+            build_illegal_urls_redis_key("hackathon_anti_judol"),
             "hackathon_anti_judol:illegal_urls",
         )
 

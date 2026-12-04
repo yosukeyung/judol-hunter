@@ -9,19 +9,20 @@ from infrastructure.ai.llms.openai import OpenAIClassifier
 
 
 def build_classifier(config: AIConfig) -> AIClassifier:
+    """Build the classifier for the configured ``AI_PROVIDER``.
+
+    The caller owns the returned classifier and must ``close()`` it.
+
+    Raises:
+        ValueError: If the provider is unsupported or missing credentials.
+    """
     if config.provider == "ollama":
-        provider = config.ollama
-        http_client = httpx2.AsyncClient(
-            base_url=provider.base_url or "",
-        )
+        http_client = httpx2.AsyncClient(base_url=config.ollama.base_url or "")
         return OllamaClassifier(config.ollama, http_client)
     if config.provider == "openai":
-        provider = config.openai
         return OpenAIClassifier(config.openai)
     if config.provider == "gemini":
-        provider = config.gemini
         return GeminiClassifier(config.gemini)
     if config.provider == "deepseek":
-        provider = config.deepseek
         return DeepSeekClassifier(config.deepseek)
     raise ValueError(f"Unsupported AI_PROVIDER: {config.provider}")

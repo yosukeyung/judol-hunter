@@ -44,7 +44,7 @@ def load_database_config(reader: EnvReader) -> DatabaseConfig:
         name=reader.get_str("DB_NAME", "hackathon_anti_judol"),
         pool=DatabasePoolConfig(
             min_size=reader.get_int("DB_POOL_MIN_SIZE", 2, min_value=1),
-            max_size=reader.get_int("DB_POOL_MIN_SIZE", 5, min_value=1),
+            max_size=reader.get_int("DB_POOL_MAX_SIZE", 5, min_value=1),
             max_idle_s=reader.get_float(
                 "DB_POOL_MAX_IDLE_S", 60.0, min_value=0.1
             ),

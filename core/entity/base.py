@@ -16,22 +16,28 @@ class _classproperty:
 
 
 class Entity(ABC):
+    """Base class for dataclass entities persisted by ``Repository``.
+
+    SQL metadata is exposed as class-level properties because repositories
+    only hold the entity *type*, never an instance.
+    """
+
     __tablename__: ClassVar[str]
     __pkname__: ClassVar[str]
     __dataclass_fields__: ClassVar[dict[str, Field[Any]]]
 
-    @property
-    def __table__(self) -> sql.Identifier:
-        return sql.Identifier(self.__tablename__)
-
-    @property
-    def __pk__(self) -> sql.Identifier:
-        return sql.Identifier(self.__pkname__)
+    @_classproperty
+    def __table__(cls) -> sql.Identifier:
+        return sql.Identifier(cls.__tablename__)
 
     @_classproperty
-    def __columnnames__(self) -> tuple[str, ...]:
-        return tuple(f.name for f in fields(self))
+    def __pk__(cls) -> sql.Identifier:
+        return sql.Identifier(cls.__pkname__)
 
-    @property
-    def __columns__(self) -> sql.Composable:
-        return sql.SQL(", ").join(map(sql.Identifier, self.__columnnames__))
+    @_classproperty
+    def __columnnames__(cls) -> tuple[str, ...]:
+        return tuple(f.name for f in fields(cls))
+
+    @_classproperty
+    def __columns__(cls) -> sql.Composable:
+        return sql.SQL(", ").join(map(sql.Identifier, cls.__columnnames__))

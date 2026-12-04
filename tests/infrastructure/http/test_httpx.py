@@ -1,21 +1,19 @@
+import asyncio
 import unittest
 from unittest.mock import MagicMock, patch
-
-from core.config.http import HttpClientConfig
 
 from infrastructure.http.httpx import HttpxClient
 
 
 class TestHttpxClient(unittest.TestCase):
-    """Unit tests for HttpClient."""
+    """Unit tests for HttpxClient."""
 
     def test_initializes_httpx2_client_with_defaults(self) -> None:
-        with patch("infrastructure.http.client.httpx2.Client") as mock_client:
-            http = HttpxClient()
+        with patch("infrastructure.http.httpx.httpx2.Client") as mock_client:
+            http = HttpxClient("https://example.test")
 
         mock_client.assert_called_once_with(
-            base_url="",
-            timeout=10.0,
+            base_url="https://example.test",
             follow_redirects=True,
             verify=True,
             http2=False,
@@ -24,14 +22,10 @@ class TestHttpxClient(unittest.TestCase):
         http.close()
         mock_client.return_value.close.assert_called_once()
 
-    def test_initializes_httpx2_client_with_custom_config(self) -> None:
-        config = HttpClientConfig(
-            url="https://example.test",
-            timeout_s=5.0,
-        )
-        with patch("infrastructure.http.client.httpx2.Client") as mock_client:
-            http = HttpxClient(
-                config,
+    def test_initializes_httpx2_client_with_custom_options(self) -> None:
+        with patch("infrastructure.http.httpx.httpx2.Client") as mock_client:
+            HttpxClient(
+                "https://example.test",
                 follow_redirects=False,
                 verify=False,
                 http2=True,
@@ -40,17 +34,20 @@ class TestHttpxClient(unittest.TestCase):
 
         mock_client.assert_called_once_with(
             base_url="https://example.test",
-            timeout=5.0,
             follow_redirects=False,
             verify=False,
             http2=True,
             headers={"User-Agent": "judol-hunter/0.1"},
         )
 
-    def test_context_manager_closes_client(self) -> None:
+    def test_async_context_manager_closes_client(self) -> None:
         mock_client = MagicMock()
-        with HttpxClient(client=mock_client) as http:
-            http.get("/health")
+
+        async def scenario() -> None:
+            async with HttpxClient("", client=mock_client) as http:
+                http.get("/health")
+
+        asyncio.run(scenario())
 
         mock_client.request.assert_called_once_with(
             "GET",
@@ -64,7 +61,7 @@ class TestHttpxClient(unittest.TestCase):
 
     def test_post_forwards_payload(self) -> None:
         mock_client = MagicMock()
-        http = HttpClient(client=mock_client)
+        http = HttpxClient("", client=mock_client)
         payload = {"url": "https://example.test"}
 
         http.post("/scan", json=payload, headers={"X-Test": "1"})
