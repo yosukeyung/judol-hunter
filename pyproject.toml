@@ -18,8 +18,16 @@ run-worker = "entrypoint.run_worker:main"
 run-pipeline = "entrypoint.run_pipeline:main"
 
 [dependency-groups]
-dev = ["ruff>=0.17.6"]
+dev = [
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.6",
+]
 
 [tool.ruff]
 line-length = 80
 target-version = "py314"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
