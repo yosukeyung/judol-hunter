@@ -2,8 +2,23 @@ import json
 import math
 from typing import Any
 
+from core.entity.website import Website
 from core.enum.detection_category import DetectionCategory
 from core.model.ai_model_result import AIModelResultModel
+
+
+def build_user_message(website: Website) -> str:
+    """Render website evidence as the user turn sent to a classifier.
+
+    The evidence is fenced so the model can tell untrusted page content
+    apart from instructions.
+    """
+    return (
+        f"URL: {website.url}\n"
+        "<website_evidence>\n"
+        f"{website.extracted_text}\n"
+        "</website_evidence>"
+    )
 
 
 def parse_model_response(

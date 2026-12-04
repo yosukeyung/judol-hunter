@@ -49,6 +49,6 @@ class TxManager[T]:
         connection = self._current.get()
         if not connection:
             raise RuntimeError(
-                "No active transaction: wrap the call in `async with tx.transaction():`"
+                "No active transaction: wrap the call in `async with tx.run():`"
             )
         return connection

@@ -90,7 +90,10 @@ async def process_next_batch(
         batch.extend(await queue.dequeue_batch(queue_key, remaining))
 
     try:
-        response = http.post(result_submit.url, json={"urls": batch})
+        # HttpxClient is synchronous; keep it off the event loop.
+        response = await asyncio.to_thread(
+            http.post, result_submit.url, json={"urls": batch}
+        )
         response.raise_for_status()
         logger.info("Submitted %d URL(s) to %s.", len(batch), result_submit.url)
     except httpx2.HTTPError:

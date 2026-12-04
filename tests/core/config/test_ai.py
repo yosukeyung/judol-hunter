@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from core.config.ai import AIProviderConfig, load_ai_config
+from core.config.ai import AIConfig, AIProviderConfig, load_ai_config
 from core.config.env import EnvReader
 
 
@@ -46,6 +46,8 @@ class TestAIConfig(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             config = load_ai_config(EnvReader(None))
 
+        self.assertEqual(config, AIConfig())
+        self.assertIsNone(config.openai.api_key)
         self.assertEqual(config.provider, "ollama")
         self.assertEqual(config.ollama.base_url, "http://localhost:11434")
         self.assertEqual(config.ollama.model, "qwen2.5:7b-instruct-q4_K_M")

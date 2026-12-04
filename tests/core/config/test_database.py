@@ -32,6 +32,19 @@ class TestDatabaseConfig(unittest.TestCase):
         self.assertEqual(config.password, "secret")
         self.assertEqual(config.name, "judol_db")
 
+    def test_loads_pool_sizes_from_their_own_variables(self) -> None:
+        env = {
+            "DB_POOL_MIN_SIZE": "3",
+            "DB_POOL_MAX_SIZE": "12",
+            "DB_POOL_MAX_IDLE_S": "30",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            config = load_database_config(EnvReader(None))
+
+        self.assertEqual(config.pool.min_size, 3)
+        self.assertEqual(config.pool.max_size, 12)
+        self.assertEqual(config.pool.max_idle_s, 30.0)
+
     def test_invalid_port_raises_value_error(self) -> None:
         with (
             patch.dict(os.environ, {"DB_PORT": "70000"}, clear=True),

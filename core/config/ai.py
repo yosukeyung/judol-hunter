@@ -62,7 +62,7 @@ def load_ai_config(reader: EnvReader) -> AIConfig:
         ),
         openai=AIProviderConfig(
             model=reader.get_str("OPENAI_MODEL", "gpt-4o-mini"),
-            api_key=reader.get_str("OPENAI_API_KEY", ""),
+            api_key=reader.get_str("OPENAI_API_KEY") or None,
             timeout_s=reader.get_float(
                 "OPENAI_TIMEOUT_S", 120.0, min_value=0.1
             ),
@@ -75,7 +75,7 @@ def load_ai_config(reader: EnvReader) -> AIConfig:
         ),
         gemini=AIProviderConfig(
             model=reader.get_str("GEMINI_MODEL", "gemini-2.5-flash"),
-            api_key=reader.get_str("GEMINI_API_KEY", ""),
+            api_key=reader.get_str("GEMINI_API_KEY") or None,
             timeout_s=reader.get_float(
                 "GEMINI_TIMEOUT_S", 120.0, min_value=0.1
             ),
@@ -88,7 +88,7 @@ def load_ai_config(reader: EnvReader) -> AIConfig:
         ),
         deepseek=AIProviderConfig(
             model=reader.get_str("DEEPSEEK_MODEL", "deepseek-chat"),
-            api_key=reader.get_str("DEEPSEEK_API_KEY", ""),
+            api_key=reader.get_str("DEEPSEEK_API_KEY") or None,
             timeout_s=reader.get_float(
                 "DEEPSEEK_TIMEOUT_S", 120.0, min_value=0.1
             ),

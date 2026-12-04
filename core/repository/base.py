@@ -48,9 +48,7 @@ class Repository[T: Entity]:
 
         logger.info("Finding all entities from %s", self._entity.__tablename__)
 
-        query = sql.SQL("SELECT * FROM {}").format(
-            sql.Identifier(self._entity.__tablename__),
-        )
+        query = sql.SQL("SELECT * FROM {}").format(self._entity.__table__)
         async with self._tx_manager.get_connection().cursor(
             row_factory=class_row(self._entity)
         ) as cursor:
@@ -187,25 +185,27 @@ class Repository[T: Entity]:
         logger.info(
             "Updating entity from %s with PK: %s",
             self._entity.__tablename__,
-            self._entity.__pkname__,
+            pk,
         )
 
         if not changes:
             return await self.find(pk)
 
-        changes_fields = set()
         for change in changes:
             if change not in self._entity.__columnnames__:
                 raise AttributeError(
                     f"{self._entity.__name__} has no field '{change}'"
                 )
-            changes_fields.add(sql.Identifier(change))
 
+        # Assignments must follow ``changes`` order so they line up with the
+        # positional parameters built from ``changes.values()`` below.
+        assignments = [
+            sql.SQL("{} = %s").format(sql.Identifier(change))
+            for change in changes
+        ]
         query = sql.SQL("UPDATE {} SET {} WHERE {} = %s RETURNING {}").format(
             self._entity.__table__,
-            sql.SQL(", ").join(
-                sql.SQL("{} = %s").format(f) for f in changes_fields
-            ),
+            sql.SQL(", ").join(assignments),
             self._entity.__pk__,
             self._entity.__columns__,
         )

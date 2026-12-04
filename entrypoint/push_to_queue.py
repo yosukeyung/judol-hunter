@@ -29,7 +29,7 @@ async def push_urls_to_queue(config: AppConfig, urls: Sequence[str]) -> int:
 
     queue_key = build_illegal_urls_redis_key(config.redis.prefix)
     async with RedisQueueClient(config.redis) as queue:
-        queue_length = queue.enqueue(queue_key, *cleaned_urls)
+        queue_length = await queue.enqueue(queue_key, *cleaned_urls)
 
     logger.info(
         "Pushed %d URL(s) to %r (queue length: %d).",
