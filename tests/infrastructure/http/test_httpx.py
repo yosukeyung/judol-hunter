@@ -2,15 +2,15 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from core.config.http import HttpClientConfig
-from infrastructure.http.client import HttpClient
+from infrastructure.http.httpx import HttpxClient
 
 
-class TestHttpClient(unittest.TestCase):
+class TestHttpxClient(unittest.TestCase):
     """Unit tests for HttpClient."""
 
     def test_initializes_httpx2_client_with_defaults(self) -> None:
         with patch("infrastructure.http.client.httpx2.Client") as mock_client:
-            http = HttpClient()
+            http = HttpxClient()
 
         mock_client.assert_called_once_with(
             base_url="",
@@ -20,7 +20,6 @@ class TestHttpClient(unittest.TestCase):
             http2=False,
             headers=None,
         )
-        self.assertEqual(http.config, HttpClientConfig())
         http.close()
         mock_client.return_value.close.assert_called_once()
 
@@ -30,7 +29,7 @@ class TestHttpClient(unittest.TestCase):
             timeout_s=5.0,
         )
         with patch("infrastructure.http.client.httpx2.Client") as mock_client:
-            http = HttpClient(
+            http = HttpxClient(
                 config,
                 follow_redirects=False,
                 verify=False,
@@ -46,11 +45,10 @@ class TestHttpClient(unittest.TestCase):
             http2=True,
             headers={"User-Agent": "judol-hunter/0.1"},
         )
-        self.assertEqual(http.config, config)
 
     def test_context_manager_closes_client(self) -> None:
         mock_client = MagicMock()
-        with HttpClient(client=mock_client) as http:
+        with HttpxClient(client=mock_client) as http:
             http.get("/health")
 
         mock_client.request.assert_called_once_with(

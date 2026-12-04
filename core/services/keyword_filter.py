@@ -1,14 +1,7 @@
 import re
-from dataclasses import dataclass
 
-from core.types.detection_category import DetectionCategory
-
-
-@dataclass(frozen=True, slots=True)
-class KeywordMatches:
-    matched: bool
-    indicators: list[str]
-    possible_categories: list[DetectionCategory]
+from core.enums.detection_category import DetectionCategory
+from core.models.keyword_filter import KeywordFilterResult
 
 
 class KeywordFilterService:
@@ -37,14 +30,14 @@ class KeywordFilterService:
         "verifikasi akun",
     )
 
-    def analyze(self, content: str) -> KeywordMatches:
+    def analyze(self, content: str) -> KeywordFilterResult:
         lowered = content.casefold()
         indicators = [
             keyword
             for keyword in self.keywords
             if re.search(rf"\b{re.escape(keyword)}\b", lowered)
         ]
-        return KeywordMatches(
+        return KeywordFilterResult(
             matched=len(indicators) >= 2,
             indicators=indicators,
             possible_categories=[DetectionCategory.JUDOL]

@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -6,12 +7,12 @@ from core.config.app import AppConfig
 from core.config.bootstrap import bootstrap
 from core.utils.key_builder import build_illegal_urls_redis_key
 from infrastructure.logging.logger import get_logger
-from infrastructure.queue.client import RedisQueueClient
+from infrastructure.queue.redis import RedisQueueClient
 
 logger = get_logger(__name__)
 
 
-def push_urls_to_queue(config: AppConfig, urls: Sequence[str]) -> int:
+async def push_urls_to_queue(config: AppConfig, urls: Sequence[str]) -> int:
     """Push non-empty URLs onto the configured Redis illegal URLs queue.
 
     Args:
@@ -27,7 +28,7 @@ def push_urls_to_queue(config: AppConfig, urls: Sequence[str]) -> int:
         return 0
 
     queue_key = build_illegal_urls_redis_key(config.redis.prefix)
-    with RedisQueueClient(config.redis) as queue:
+    async with RedisQueueClient(config.redis) as queue:
         queue_length = queue.enqueue(queue_key, *cleaned_urls)
 
     logger.info(
@@ -48,7 +49,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         logger.warning("No URLs provided; nothing pushed to queue.")
         return
 
-    push_urls_to_queue(config, urls)
+    asyncio.run(push_urls_to_queue(config, urls))
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

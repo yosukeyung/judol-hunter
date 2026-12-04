@@ -7,7 +7,7 @@ import httpx2
 from core.config.http import HttpClientConfig
 
 
-class HttpClient:
+class HttpxClient:
     """Synchronous HTTP client backed by ``httpx2.Client``."""
 
     def __init__(
@@ -35,10 +35,10 @@ class HttpClient:
             )
         )
 
-    def __enter__(self) -> Self:
+    async def __aenter__(self) -> Self:
         return self
 
-    def __exit__(
+    async def __aexit__(
         self,
         exc_type: type[BaseException] | None,
         exc_value: BaseException | None,
@@ -50,7 +50,36 @@ class HttpClient:
         """Close the underlying ``httpx2.Client`` session."""
         self._client.close()
 
-    def request(
+    def get(
+        self,
+        url: str,
+        *,
+        params: Mapping[str, str] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx2.Response:
+        """Send an HTTP GET request."""
+        return self._request("GET", url, params=params, headers=headers)
+
+    def post(
+        self,
+        url: str,
+        *,
+        data: Mapping[str, str] | None = None,
+        json: object | None = None,
+        params: Mapping[str, str] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx2.Response:
+        """Send an HTTP POST request."""
+        return self._request(
+            "POST",
+            url,
+            params=params,
+            headers=headers,
+            data=data,
+            json=json,
+        )
+
+    def _request(
         self,
         method: str,
         url: str,
@@ -63,35 +92,6 @@ class HttpClient:
         """Send an HTTP request and return the response."""
         return self._client.request(
             method,
-            url,
-            params=params,
-            headers=headers,
-            data=data,
-            json=json,
-        )
-
-    def get(
-        self,
-        url: str,
-        *,
-        params: Mapping[str, str] | None = None,
-        headers: Mapping[str, str] | None = None,
-    ) -> httpx2.Response:
-        """Send an HTTP GET request."""
-        return self.request("GET", url, params=params, headers=headers)
-
-    def post(
-        self,
-        url: str,
-        *,
-        data: Mapping[str, str] | None = None,
-        json: object | None = None,
-        params: Mapping[str, str] | None = None,
-        headers: Mapping[str, str] | None = None,
-    ) -> httpx2.Response:
-        """Send an HTTP POST request."""
-        return self.request(
-            "POST",
             url,
             params=params,
             headers=headers,

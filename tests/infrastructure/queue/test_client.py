@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from core.config.redis import RedisConfig
-from infrastructure.queue.client import RedisQueueClient
+from infrastructure.queue.redis import RedisQueueClient
 
 
 class TestRedisQueueClient(unittest.TestCase):

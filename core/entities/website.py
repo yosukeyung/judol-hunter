@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(slots=True)
@@ -13,6 +13,4 @@ class Website:
     html_content: str | None = None
     extracted_text: str = ""
     status_code: int | None = None
-    crawled_at: datetime = field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    crawled_at: datetime = field(default_factory=lambda: datetime.now(UTC))

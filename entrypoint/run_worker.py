@@ -1,4 +1,4 @@
-import time
+import asyncio
 
 import httpx2
 
@@ -7,14 +7,23 @@ from core.config.bootstrap import bootstrap
 from core.config.http import HttpClientConfig
 from core.config.result_submit import ResultSubmitConfig
 from core.utils.key_builder import build_illegal_urls_redis_key
-from infrastructure.http.client import HttpClient
+from infrastructure.http.httpx import HttpxClient
 from infrastructure.logging.logger import get_logger
-from infrastructure.queue.client import RedisQueueClient
+from infrastructure.queue.redis import RedisQueueClient
 
 logger = get_logger(__name__)
 
 
-def run_worker(
+def main() -> None:
+    """Entrypoint for running the queue worker."""
+    config = bootstrap()
+    try:
+        asyncio.run(run(config))
+    except KeyboardInterrupt:
+        logger.info("Worker stopped.")
+
+
+async def run(
     config: AppConfig,
     *,
     max_iterations: int | None = None,
@@ -36,13 +45,13 @@ def run_worker(
     queue_key = build_illegal_urls_redis_key(config.redis.prefix)
     iterations = 0
 
-    with (
+    async with (
         RedisQueueClient(config.redis) as queue,
-        HttpClient(config.http) as http,
+        HttpxClient(config.http) as http,
     ):
         logger.info("Worker listening on Redis queue key %r.", queue_key)
         while max_iterations is None or iterations < max_iterations:
-            process_next_batch(
+            await process_next_batch(
                 queue,
                 http,
                 config.http,
@@ -53,9 +62,9 @@ def run_worker(
             iterations += 1
 
 
-def process_next_batch(
+async def process_next_batch(
     queue: RedisQueueClient,
-    http: HttpClient,
+    http: HttpxClient,
     http_config: HttpClientConfig,
     queue_key: str,
     result_submit: ResultSubmitConfig,
@@ -74,14 +83,14 @@ def process_next_batch(
     Returns:
         Number of items processed in this batch (``0`` if no item arrived).
     """
-    first_item = queue.dequeue(queue_key, timeout=poll_timeout_s)
+    first_item = await queue.dequeue(queue_key, timeout=poll_timeout_s)
     if first_item is None:
         return 0
 
     batch = [first_item]
     remaining = result_submit.batch_size - 1
     if remaining > 0:
-        batch.extend(queue.dequeue_batch(queue_key, remaining))
+        batch.extend(await queue.dequeue_batch(queue_key, remaining))
 
     try:
         response = http.post(http_config.url, json={"urls": batch})
@@ -93,18 +102,9 @@ def process_next_batch(
         )
 
     if result_submit.cooldown_s > 0:
-        time.sleep(result_submit.cooldown_s)
+        await asyncio.sleep(result_submit.cooldown_s)
 
     return len(batch)
-
-
-def main() -> None:
-    """Entrypoint for running the queue worker."""
-    config = bootstrap()
-    try:
-        run_worker(config)
-    except KeyboardInterrupt:
-        logger.info("Worker stopped.")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,30 @@ from html.parser import HTMLParser
 from typing import ClassVar
 
 from core.entities.website import Website
-from core.services.content_preprocessor import ContentPreprocessorService
+from infrastructure.scraper.preprocessors.base import ContentPreprocessorService
+
+
+class HTMLPreprocessor(ContentPreprocessorService):
+    def __init__(self, max_length: int = 2500) -> None:
+        self._max_length = max_length
+
+    def process(self, website: Website) -> Website:
+        raw = website.html_content or ""
+        parser = _TextParser()
+        parser.feed(raw)
+        website.title = website.title or parser.title or None
+        website.meta_description = (
+            website.meta_description or parser.description or None
+        )
+        sections = []
+        if website.title:
+            sections.append(f"TITLE: {website.title}")
+        if website.meta_description:
+            sections.append(f"META_DESC: {website.meta_description}")
+        if parser.parts:
+            sections.append(f"CONTENT: {' '.join(parser.parts)}")
+        website.extracted_text = "\n".join(sections)[: self._max_length]
+        return website
 
 
 class _TextParser(HTMLParser):
@@ -53,26 +76,3 @@ class _TextParser(HTMLParser):
             self.title = f"{self.title} {value}".strip()
         else:
             self.parts.append(value)
-
-
-class HTMLPreprocessor(ContentPreprocessorService):
-    def __init__(self, max_length: int = 2500) -> None:
-        self._max_length = max_length
-
-    def process(self, website: Website) -> Website:
-        raw = website.html_content or ""
-        parser = _TextParser()
-        parser.feed(raw)
-        website.title = website.title or parser.title or None
-        website.meta_description = (
-            website.meta_description or parser.description or None
-        )
-        sections = []
-        if website.title:
-            sections.append(f"TITLE: {website.title}")
-        if website.meta_description:
-            sections.append(f"META_DESC: {website.meta_description}")
-        if parser.parts:
-            sections.append(f"CONTENT: {' '.join(parser.parts)}")
-        website.extracted_text = "\n".join(sections)[: self._max_length]
-        return website

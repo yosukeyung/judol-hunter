@@ -1,7 +1,7 @@
 from types import TracebackType
 from typing import Self
 
-from redis import Redis
+from redis.asyncio import Redis
 
 from core.config.redis import RedisConfig
 
@@ -30,26 +30,26 @@ class RedisQueueClient:
             )
         )
 
-    def __enter__(self) -> Self:
+    async def __aenter__(self) -> Self:
         return self
 
-    def __exit__(
+    async def __aexit__(
         self,
         exc_type: type[BaseException] | None,
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        self.close()
+        await self.close()
 
-    def close(self) -> None:
+    async def close(self) -> None:
         """Close the underlying Redis connection."""
-        self._client.close()
+        await self._client.close()
 
     def ping(self) -> bool:
         """Return True if the Redis server responds to PING."""
         return bool(self._client.ping())
 
-    def enqueue(self, queue_key: str, *items: str) -> int:
+    async def enqueue(self, queue_key: str, *items: str) -> int:
         """Push one or more items onto the tail of the queue.
 
         Args:
@@ -60,10 +60,10 @@ class RedisQueueClient:
             Updated length of the queue after pushing.
         """
         if not items:
-            return self.length(queue_key)
-        return int(self._client.rpush(queue_key, *items))
+            return await self.length(queue_key)
+        return int(await self._client.rpush(queue_key, *items))
 
-    def dequeue(
+    async def dequeue(
         self,
         queue_key: str,
         *,
@@ -87,12 +87,12 @@ class RedisQueueClient:
         if timeout < 0:
             raise ValueError(f"timeout must be >= 0, got {timeout}.")
 
-        result = self._client.blpop([queue_key], timeout=timeout)
+        result = await self._client.blpop([queue_key], timeout=timeout)
         if result is None:
             return None
         return str(result[1])
 
-    def dequeue_batch(self, queue_key: str, max_items: int) -> list[str]:
+    async def dequeue_batch(self, queue_key: str, max_items: int) -> list[str]:
         """Pop up to ``max_items`` items from the head of the queue.
 
         Args:
@@ -108,13 +108,13 @@ class RedisQueueClient:
         if max_items < 1:
             raise ValueError(f"max_items must be >= 1, got {max_items}.")
 
-        result = self._client.lpop(queue_key, count=max_items)
+        result = await self._client.lpop(queue_key, count=max_items)
         if result is None:
             return []
         if isinstance(result, list):
             return [str(item) for item in result]
         return [str(result)]
 
-    def length(self, queue_key: str) -> int:
+    async def length(self, queue_key: str) -> int:
         """Return the number of items currently in the queue."""
-        return int(self._client.llen(queue_key))
+        return int(await self._client.llen(queue_key))

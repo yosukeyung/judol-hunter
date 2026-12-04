@@ -1,5 +1,6 @@
+from core.config.ai import AIProviderConfig
 from core.entities.website import Website
-from core.model.ai_model_result import AIModelResultModel
+from core.models.ai_model_result import AIModelResultModel
 from infrastructure.ai.constants import PROMPT
 from infrastructure.ai.utils import parse_model_response
 
@@ -7,21 +8,21 @@ from infrastructure.ai.utils import parse_model_response
 class OpenAIClassifier:
     provider_name = "openai"
 
-    def __init__(
-        self, api_key: str, model: str, timeout_s: float = 30.0
-    ) -> None:
-        if not api_key:
+    def __init__(self, config: AIProviderConfig) -> None:
+        if not config.api_key:
             raise ValueError(
                 "OPENAI_API_KEY is required for the OpenAI classifier"
             )
         from openai import AsyncOpenAI
 
-        self._client = AsyncOpenAI(api_key=api_key, timeout=timeout_s)
-        self._model = model
+        self._client = AsyncOpenAI(
+            api_key=config.api_key, timeout=config.timeout_s
+        )
+        self._config = config
 
     async def classify(self, website: Website) -> AIModelResultModel:
         response = await self._client.chat.completions.create(
-            model=self._model,
+            model=self._config.model,
             temperature=0.1,
             response_format={"type": "json_object"},
             messages=[
@@ -33,4 +34,9 @@ class OpenAIClassifier:
             ],
         )
         content = response.choices[0].message.content or "{}"
-        return parse_model_response(content, self.provider_name, self._model)
+        return parse_model_response(
+            content, self.provider_name, self._config.model
+        )
+
+    async def close(self) -> None:
+        await self._client.close()

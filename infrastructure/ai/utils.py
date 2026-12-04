@@ -2,8 +2,8 @@ import json
 import math
 from typing import Any
 
-from core.model.ai_model_result import AIModelResultModel
-from core.types.detection_category import DetectionCategory
+from core.enums.detection_category import DetectionCategory
+from core.models.ai_model_result import AIModelResultModel
 
 
 def parse_model_response(
@@ -50,9 +50,9 @@ def parse_model_response(
         category=category,
         confidence=max(0, min(100, confidence)),
         indicators=indicators,
-        reasoning=reasoning
-        if isinstance(reasoning, str)
-        else "No reasoning provided",
+        reasoning=(
+            reasoning if isinstance(reasoning, str) else "No reasoning provided"
+        ),
         provider=provider,
         model=model,
     )

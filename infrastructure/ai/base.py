@@ -1,7 +1,7 @@
 from typing import Protocol
 
 from core.entities.website import Website
-from core.model.ai_model_result import AIModelResultModel
+from core.models.ai_model_result import AIModelResultModel
 
 
 class AIClassifier(Protocol):
@@ -10,3 +10,5 @@ class AIClassifier(Protocol):
     provider_name: str
 
     async def classify(self, website: Website) -> AIModelResultModel: ...
+
+    async def close(self) -> None: ...

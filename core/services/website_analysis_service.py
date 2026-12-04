@@ -1,10 +1,14 @@
+import asyncio
+
 from core.crawler.model import WebsiteCrawler
 from core.entities.classification import Classification
 from core.entities.website import Website
-from core.services.content_preprocessor import ContentPreprocessorService
+from core.enums.detection_category import DetectionCategory
+from core.models.crawl import CrawlItem
 from core.services.keyword_filter import KeywordFilterService
-from core.types.detection_category import DetectionCategory
+from core.utils.url_helper import normalize_url
 from infrastructure.ai.base import AIClassifier
+from infrastructure.scraper.preprocessors.base import ContentPreprocessor
 
 
 class WebsiteAnalysisService:
@@ -13,22 +17,18 @@ class WebsiteAnalysisService:
     def __init__(
         self,
         crawler: WebsiteCrawler,
-        preprocessor: ContentPreprocessorService,
+        preprocessor: ContentPreprocessor,
         keyword_filter: KeywordFilterService,
         classifier: AIClassifier,
+        batch_max_concurrency: int = 3,
     ) -> None:
         self._crawler = crawler
         self._preprocessor = preprocessor
         self._keyword_filter = keyword_filter
         self._classifier = classifier
+        self._semaphore = asyncio.Semaphore(max(1, batch_max_concurrency))
 
-    async def close(self) -> None:
-        """Release resources held by an injected classifier, when supported."""
-        close = getattr(self._classifier, "close", None)
-        if close is not None:
-            await close()
-
-    async def execute(
+    async def analyze(
         self,
         url: str,
         raw_html_or_text: str | None = None,
@@ -50,22 +50,12 @@ class WebsiteAnalysisService:
             )
             if value
         )
+
         matches = self._keyword_filter.analyze(content)
-        if not matches.matched:
-            result = Classification(
-                url=website.url,
-                is_illegal=False,
-                category=DetectionCategory.CLEAN,
-                confidence=90,
-                indicators=[],
-                reasoning="Insufficient suspicious keyword evidence for AI classification.",
-                provider="keyword-filter",
-                model="rules",
-            )
-        else:
+        if matches.matched:
             try:
                 ai_result = await self._classifier.classify(website)
-                result = Classification(
+                return Classification(
                     url=website.url,
                     is_illegal=ai_result.is_illegal,
                     category=ai_result.category,
@@ -76,7 +66,7 @@ class WebsiteAnalysisService:
                     model=ai_result.model,
                 )
             except Exception as exc:
-                result = Classification(
+                return Classification(
                     url=website.url,
                     is_illegal=False,
                     category=DetectionCategory.CLEAN,
@@ -87,4 +77,38 @@ class WebsiteAnalysisService:
                         self._classifier, "provider_name", "unknown"
                     ),
                 )
-        return result
+
+        return Classification(
+            url=website.url,
+            is_illegal=False,
+            category=DetectionCategory.CLEAN,
+            confidence=90,
+            indicators=[],
+            reasoning="Insufficient suspicious keyword evidence for AI classification.",
+            provider="keyword-filter",
+            model="rules",
+        )
+
+    async def analyze_in_batch(
+        self,
+        items: list[str | CrawlItem],
+    ) -> list[Classification | dict[str, str]]:
+        unique: dict[str, tuple[str, str | None]] = {}
+        for item in items:
+            url = item if isinstance(item, str) else item["url"]
+            raw = None if isinstance(item, str) else item.get("rawHtmlOrText")
+            unique.setdefault(normalize_url(url), (url, raw))
+
+        async def process(
+            item: tuple[str, str | None],
+        ) -> Classification | dict[str, str]:
+            url, raw = item
+            async with self._semaphore:
+                try:
+                    return await self.analyze(url, raw)
+                except Exception as exc:
+                    return {"url": url, "status": "failed", "error": str(exc)}
+
+        return list(
+            await asyncio.gather(*(process(item) for item in unique.values()))
+        )

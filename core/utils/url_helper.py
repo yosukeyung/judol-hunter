@@ -22,4 +22,5 @@ def normalize_url(url: str) -> str:
         and part.split("=", 1)[0].casefold() not in {"ref", "aff"}
         and not part.split("=", 1)[0].casefold().startswith("utm_")
     )
+
     return urlunsplit((scheme, authority, path, query, ""))
